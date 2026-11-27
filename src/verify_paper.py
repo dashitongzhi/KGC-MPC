@@ -61,6 +61,7 @@ def main() -> None:
         "mpc_statistical_tests.csv",
         "hyperparam_sensitivity.csv",
         "environment_tcst.json",
+        "r2_theory_diagnostics.json",
     ]
     for fn in req_res:
         assert (res_dir / fn).is_file(), f"Missing results/{fn}"
@@ -78,10 +79,21 @@ def main() -> None:
         assert m_pg is not None, "Could not find Output written page count in main.log"
         n_pages = int(m_pg.group(1))
         assert 10 <= n_pages <= 12, f"Expected 10-12 pages after TCST/Automatica upgrade, got {n_pages}"
-        for pat in ["LaTeX Error", "Emergency stop", "Undefined control sequence", "Warning--", "There were undefined citations", "There were undefined references"]:
+        for pat in [
+            "LaTeX Error",
+            "Emergency stop",
+            "Undefined control sequence",
+            "Warning--",
+            "There were undefined citations",
+            "There were undefined references",
+            "Overfull \\hbox",
+            "Overfull \\vbox",
+            "Underfull \\hbox",
+            "Underfull \\vbox",
+            "LaTeX Font Warning",
+            "Package hyperref Warning",
+        ]:
             assert pat not in log_txt, f"LaTeX log error/warning: {pat}"
-        for m in re.finditer(r"Overfull \\hbox \(([0-9.]+)pt too wide\)", log_txt):
-            assert float(m.group(1)) <= 3.0, f"Severe Overfull hbox: {m.group(1)}pt"
     else:
         assert root_pdf.read_bytes()[:5] == b"%PDF-" and root_pdf.stat().st_size > 200_000, "Invalid PDF without main.log"
 
@@ -205,11 +217,23 @@ def main() -> None:
     st_nodly = df_st[(df_st["stress_axis"] == "delay_steps") & (df_st["stress_value"] == 3.0) & (df_st["method"] == "Tube-MPC w/o Delay-Pred")].iloc[0]
     assert f"{st_dly3['norm_offtarget_mean']:.3f}" in tex_txt and f"{st_nodly['norm_offtarget_mean']:.3f}" in tex_txt
 
+    r2_diag = json.loads((res_dir / "r2_theory_diagnostics.json").read_text())
+    rpi_d = r2_diag["rpi_conservatism_norman_seed0"]
+    ps_15 = r2_diag["perturb_seq_paired_15blocks"]
+    fista_p = r2_diag["fista_al_precision_and_smoothness"]
+    assert "\\label{prop:rpi_tightness}" in tex_txt and "A^{d-1} B_S u_{t-d}" in tex_txt
+    assert f"{rpi_d['exact_projected_offtarget_gain']:.3f}" in tex_txt
+    assert f"{rpi_d['isotropic_submultiplicative_gain']:.3f}" in tex_txt
+    assert f"{rpi_d['rho_cl_spectral_radius']:.4f}" in tex_txt
+    assert f"{rpi_d['projected_conservatism_reduction_pct']:.1f}" in tex_txt
+    assert f"{ps_15['Unconstrained-EDMD']['wins_out_of_15']}/15" in tex_txt
+    assert f"{fista_p['H=32']['rel_u_f32_vs_f64'] * 1e6:.2f}" in tex_txt
+
     print(
         f"PAPER3_VERIFICATION_PASSED | PDF SHA-256={sha_root[:16]}... | N=1,021,000 cells, "
         f"{len(df_p)} Perturb rows, {len(df_s3)} SciPlex3 + {len(df_s4)} SciPlex4 + {len(df_mm)} Mismatch + "
         f"{len(df_rt)} RT + {len(df_st)} Stress (N=20 targets) + {len(df_stat)} Wilcoxon + {len(df_sens)} Sens rows, "
-        f"{len(cites)}/{len(bib_keys)} cites verified, {n_pages} pages, <=3pt overfull."
+        f"{len(cites)}/{len(bib_keys)} cites verified, {n_pages} pages, 0 LaTeX/Font/Box/Hyperref warnings."
     )
 
 
