@@ -1,0 +1,151 @@
+{
+  "benchmark": "Paper 3 (KGC-MPC) Exclusive NVIDIA L4 Conic, Batch-Crossover & N=20 RPI Tube-MPC Audit",
+  "gpu": "NVIDIA L4",
+  "nvidia_smi_name": "NVIDIA L4",
+  "vram_total_mib": 23034.0,
+  "vram_used_before_mib": 3.0,
+  "driver_version": "580.82.07",
+  "cuda_version": "13.0",
+  "pytorch_version": "2.14.1+cu130",
+  "python_version": "3.13.16",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "omp_num_threads": "2",
+  "tf32_matmul_enabled": true,
+  "active_compute_procs_before": 0,
+  "competing_compute_procs_during_run": 0,
+  "all_compute_procs_during_snapshot": [
+    "5771, python3, 284 MiB"
+  ],
+  "active_compute_procs_at_finish": 0,
+  "exclusive_gpu_verified": true,
+  "wall_seconds": 285.92,
+  "n_rows": 59,
+  "cpu_h8_warm_mean_ms": 4.814739810001356,
+  "crossover_batch_size": 16,
+  "batch_crossover_h8_r64": {
+    "1": {
+      "wall_mean_ms": 35.40519379000216,
+      "cuda_event_mean_ms": 35.3409782409668,
+      "opt_gap_pct": 0.556579808941774,
+      "constraint_sat_rate": 1.0
+    },
+    "4": {
+      "wall_mean_ms": 9.680134832496492,
+      "cuda_event_mean_ms": 9.665640363693237,
+      "opt_gap_pct": 0.563525060656273,
+      "constraint_sat_rate": 1.0
+    },
+    "8": {
+      "wall_mean_ms": 4.897345003748512,
+      "cuda_event_mean_ms": 4.890056271553039,
+      "opt_gap_pct": 0.563525060656273,
+      "constraint_sat_rate": 1.0
+    },
+    "16": {
+      "wall_mean_ms": 2.4162168281257834,
+      "cuda_event_mean_ms": 2.412842535972595,
+      "opt_gap_pct": 0.563525060656273,
+      "constraint_sat_rate": 1.0
+    },
+    "32": {
+      "wall_mean_ms": 1.198617054062865,
+      "cuda_event_mean_ms": 1.1969352281093597,
+      "opt_gap_pct": 0.563525060656273,
+      "constraint_sat_rate": 1.0
+    },
+    "64": {
+      "wall_mean_ms": 0.5927992631249523,
+      "cuda_event_mean_ms": 0.592028226852417,
+      "opt_gap_pct": 0.5608382114528536,
+      "constraint_sat_rate": 1.0
+    },
+    "128": {
+      "wall_mean_ms": 0.30224748015619696,
+      "cuda_event_mean_ms": 0.30181057661771776,
+      "opt_gap_pct": 0.5608382114528536,
+      "constraint_sat_rate": 1.0
+    },
+    "256": {
+      "wall_mean_ms": 0.1496910893749881,
+      "cuda_event_mean_ms": 0.14947830617427826,
+      "opt_gap_pct": 0.5608382114528536,
+      "constraint_sat_rate": 1.0
+    }
+  },
+  "n20_tube_mpc_summary": [
+    {
+      "regime": "mismatch_k1",
+      "solver": "Tube-MPC (CPU BLAS Warm, N=20)",
+      "mean_ms": 4.990068754173649,
+      "cuda_event_mean_ms": null,
+      "feasible_rate": 1.0,
+      "constraint_sat_rate": 1.0
+    },
+    {
+      "regime": "mismatch_k1",
+      "solver": "Tube-MPC (L4 B=1 Warm, N=20)",
+      "mean_ms": 35.26532130417195,
+      "cuda_event_mean_ms": 35.208997869491576,
+      "feasible_rate": 1.0,
+      "constraint_sat_rate": 1.0
+    },
+    {
+      "regime": "mismatch_k5",
+      "solver": "Tube-MPC (CPU BLAS Warm, N=20)",
+      "mean_ms": 4.981825574992627,
+      "cuda_event_mean_ms": null,
+      "feasible_rate": 1.0,
+      "constraint_sat_rate": 1.0
+    },
+    {
+      "regime": "mismatch_k5",
+      "solver": "Tube-MPC (L4 B=1 Warm, N=20)",
+      "mean_ms": 35.121137158337966,
+      "cuda_event_mean_ms": 35.06582317352295,
+      "feasible_rate": 1.0,
+      "constraint_sat_rate": 1.0
+    },
+    {
+      "regime": "delay_tau3",
+      "solver": "Tube-MPC (CPU BLAS Warm, N=20)",
+      "mean_ms": 5.15036375416571,
+      "cuda_event_mean_ms": null,
+      "feasible_rate": 1.0,
+      "constraint_sat_rate": 1.0
+    },
+    {
+      "regime": "delay_tau3",
+      "solver": "Tube-MPC (L4 B=1 Warm, N=20)",
+      "mean_ms": 35.31740794582561,
+      "cuda_event_mean_ms": 35.261437559127806,
+      "feasible_rate": 1.0,
+      "constraint_sat_rate": 1.0
+    },
+    {
+      "regime": "mismatch_k1",
+      "solver": "Tube-MPC (L4 B=20 Batched/traj)",
+      "mean_ms": 1.8819446399998836,
+      "cuda_event_mean_ms": 1.878866376876831,
+      "feasible_rate": 1.0,
+      "constraint_sat_rate": 1.0
+    },
+    {
+      "regime": "mismatch_k5",
+      "solver": "Tube-MPC (L4 B=20 Batched/traj)",
+      "mean_ms": 1.8946824909722357,
+      "cuda_event_mean_ms": 1.891821165614658,
+      "feasible_rate": 1.0,
+      "constraint_sat_rate": 1.0
+    },
+    {
+      "regime": "delay_tau3",
+      "solver": "Tube-MPC (L4 B=20 Batched/traj)",
+      "mean_ms": 1.8935305293060385,
+      "cuda_event_mean_ms": 1.890683505800035,
+      "feasible_rate": 1.0,
+      "constraint_sat_rate": 1.0
+    }
+  ],
+  "vram_used_after_mib": 3.0,
+  "post_finish_compute_apps": []
+}

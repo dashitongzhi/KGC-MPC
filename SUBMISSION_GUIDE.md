@@ -13,9 +13,9 @@
 在点击期刊系统 `Submit` 之前，全局搜索 `TODO(PERSONAL_INFO)`，只需替换以下 3 处个人信息：
 
 1. **[`manuscript/main.tex`](manuscript/main.tex)**：
-   - 第 `30–32` 行 `\author` 与 `\thanks`：填写真实 `[Author Full Name]`、`[Department / School]`、`[University / Institution]`、`[City] [Postal Code], [Country]`、`[author@institution.edu]`、`[0000-0000-0000-0000]` 及基金号（无基金直接删掉基金那句 `\thanks`）。
-   - 第 `35–36` 行 `\markboth`：把 `[Author Surname]` 改为第一作者姓氏（若改投 *Automatica* 或 *IEEE TCYB*，同步修改期刊英文名）。
-   - 第 `315–317` 行（可选）：若目标刊要求初始投稿附带作者简介，取消注释 `IEEEbiography` 并填入个人简历与证件照。
+   - 第 `37–40` 行 `\author` 与 `\thanks`：填写真实 `[Author Full Name]`、`[Department / School]`、`[University / Institution]`、`[City] [Postal Code], [Country]`、`[author@institution.edu]`、`[0000-0000-0000-0000]` 及基金号（无基金直接删掉基金那句 `\thanks`）。
+   - 第 `42–44` 行 `\markboth`：把 `[Author Surname]` 改为第一作者姓氏（若改投 *Automatica* 或 *IEEE TCYB*，同步修改期刊英文名）。
+   - 第 `333–336` 行（可选）：若目标刊要求初始投稿附带作者简介，取消注释 `IEEEbiography` 并填入个人简历与证件照。
 2. **[`submission/COVER_LETTER_IEEE.md`](submission/COVER_LETTER_IEEE.md)**：
    - 替换开头日期 `[TODO(PERSONAL_INFO): Date]` 与文末通讯作者署名、单位、地址、邮箱和 ORCID。
 3. **[`submission/DECLARATIONS_AND_METADATA.md`](submission/DECLARATIONS_AND_METADATA.md)**：
@@ -51,7 +51,7 @@ git add -A && git commit -m "chore: populate author and affiliation metadata" &&
    - *口径*：我们在正文中直接剖析了这一物理机制——在严重模型失配（$\kappa \le 5$）下，辅助反馈 $K_{\mathrm{DARE}}(\hat{z}_t - \bar{z}_t)$ 会主动耗能把偏移状态“拉回”参考轨道以降低**主目标跟踪误差**；去掉 `K_DARE` 后控制器退化为不再对抗失配的保守滑行策略，自然少产生一部分纠偏控制量，代价是主目标跟踪误差上升（`0.904–0.929` vs.\ `0.873–0.928`）。两者清晰揭示了跟踪性能与控制温和度之间的帕累托权衡。
 2. **Q：为什么在 Norman `unseen_single` 上 `KGC-MPC`（`0.201`）低于 `GEARS-CoExpr`（`0.477`），以及在 Sci-Plex4 `MCF7` 上低于 1-step `CPA`（`0.0352` vs `0.0192`）？**  
    - *口径*：这是本工作的**坦诚边界（Candid Boundary）**，已在正文 Section V & VI 明确说明。对于训练集中从未受直接激励的单基因列，纯线性共表达先验经 $r=64$ 收缩瓶颈映射的容量低于两层非收缩 GNN（`GEARS-CoExpr`）；而在高度聚焦单一通路的 `Adamson` 上 `KGC-MPC` 取得 `0.728`（胜 `KGC-Linear +0.048` 并将 `EDMD 0.000` / `CPA -0.027` 远远甩开）。同理，`MCF7` 双药单步预测提示我们后续可引入细胞系自适应秩正则化。
-3. **Q：为什么论文中 GPU 批处理测时要标注共享 A100 与 $B^\star=8$ 交叉点？**  
-   - *口径*：我们在 `results/environment_tcst.json` 与正文中如实报告运行于共享 A100（`exclusive_gpu_verified: false`, `active_compute_procs_at_finish: 2`）。单轨（$B=1$）因 CUDA kernel 启动开销耗时 `41.16 ms`，因此单病例在线反馈优先采用 **CPU BLAS**（`4.45–18.61 ms/step`）；而高通量离线虚拟筛选在 $B \ge B^\star = 8$ 时 GPU 并行摊薄开销后即可反超 CPU，并在 $B=256$ 达到 `0.168 ms/traj`。
+3. **Q：为什么论文中 GPU 批处理测时既标注了共享 A100 又附带了独占 L4 硬件交叉核对？**  
+   - *口径*：我们在 `results/environment_tcst.json` 与正文中如实报告主力基准运行于共享 A100（`exclusive_gpu_verified: false`, `active_compute_procs_at_finish: 2`）；为消除多任务并发对微秒级延迟曲线的潜在争议，我们进一步在零竞争独占 `NVIDIA L4`（`results/environment_l4_exclusive.json`, `exclusive_gpu_verified: true`, 运行前/中/后均 `procs=0`, `OMP_NUM_THREADS=2`）上用同步墙钟与硬件 `CUDA Event` 完整复测：单轨 `35.41 ms` 于 $B^\star=16$（`2.42 ms/traj`）反超同机 CPU BLAS（`4.81 ms`），在 $B=64$ 达 **`0.593 ms/traj`**、$B=256$ 达 **`0.150 ms/traj`**（Event `0.149 ms`），$N=20$ 并行 `Tube-MPC` 闭环仅 **`1.882–1.895 ms/traj`**（`100.0%` 递推可行与满足率），完全印证亚毫秒批扩展规律。
 4. **Q：闭环控制为什么在跨随机种子（`seed=1`）非线性双线性被控对象上检验，而不是活细胞实时反馈仪？**  
    - *口径*：当前单细胞 Perturb-seq / Sci-Plex 均属于破坏性终点测序，物理上无法对同一个活细胞进行连续 $H$ 步闭环流式给药再测序。因此采用在真实 `91,205` Norman 单细胞上独立随机种子拟合的含双线性交互与高倍失配的非线性孪生被控对象（`seed=1`）作为真实失配植物，这是单细胞控制系统验证的标准且诚实的做法，并在第 VI 节展望了结合纵向活细胞成像（live-cell imaging）的下一步验证。
