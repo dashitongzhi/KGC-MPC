@@ -34,7 +34,7 @@ git add -A && git commit -m "chore: populate author and affiliation metadata" &&
 
 | 优先级 | 目标期刊 | 定位与适配度 | 模板 / 页数限制 | 初审与送审要点 |
 |---|---|---|---|---|
-| **首选主冲 (1st)** | ***IEEE Transactions on Control Systems Technology* (TCST)** | 现代控制理论工程落地与求解器实时性验证旗舰顶刊，极为看重真实建模对比、硬件计算开销及物理鲁棒性 | `IEEEtran` 双栏；常规论文通常 10–12 页含超页费窗口（当前 **10 页**，`0 Overfull \hbox`） | Cover Letter 首推 `Prop. 1` Stiefel 抑制 Kreiss 瞬态放大（$8.06\times$）、`Condensed FISTA-AL` 对 `Clarabel SOCP`/`SCS ADMM` 加速 **$110.9\times / 16.5\times$**（$B^\star=8$ GPU 交叉点）、以及 **Theorem 1 / Algorithm 2** 在 240 幕压测下的 `100.0%` 递推可行与 BH-FDR 检验 |
+| **首选主冲 (1st)** | ***IEEE Transactions on Control Systems Technology* (TCST)** | 现代控制理论工程落地与求解器实时性验证旗舰顶刊，极为看重真实建模对比、硬件计算开销及物理鲁棒性 | `IEEEtran` 双栏；常规论文通常 10–12 页含超页费窗口（当前 **10 页**，`0` Box/Font/Hyperref 告警） | Cover Letter 首推 `Prop. 1` Stiefel 抑制 Kreiss 瞬态放大（$8.06\times$）及 $\mathcal{K}(A)=1$、`Prop. 3` `FISTA-AL` Moreau 包络光滑性与对 `Clarabel SOCP`/`SCS ADMM` 加速 **$110.9\times / 16.5\times$**（$B^\star=8$ GPU 交叉点）、`Prop. 4` 正交投影 RPI 降保守性 **$40.3\%$**、以及 **Theorem 1 / Algorithm 2** 在 240 幕压测下的 `100.0%` 递推可行与 BH-FDR 检验 |
 | **理论备选 (2nd)** | ***Automatica* (Elsevier)** | 控制理论最高殿堂之一，高度青睐“Stiefel 收缩 + Submodular Gramian + Lyapunov Practical ISS 三段式证明” | 切换至 `elsarticle` / `autart` 模板，并使用 `DECLARATIONS_AND_METADATA.md` 中 `<= 200` 词精简摘要与 5 条 `<= 85` 字符 `Highlights` | 强调无约束 `No-Stiefel` 的 $\sigma_{\max}=1.0184$ 反例、Theorem 1 完整 Lyapunov 值函数下降界及全组件消融 |
 | **交叉顶刊 (3rd)** | ***IEEE Transactions on Cybernetics* (TCYB)** | 控制论与大规模复杂生物/信息系统交叉顶刊 | `IEEEtran` 双栏，当前 **10 页**零改造成本直接投稿 | 突出 `1,021,000` 个真实单细胞四队列跨基因-化学扰动验证与 $762{,}795$ 细胞 Sci-Plex3 全线最低 MSE |
 | **同系备选 (4th)** | ***IEEE TCNS / IEEE TNNLS*** | 网络化控制与非线性学习系统 | `IEEEtran` 双栏 | 聚焦 Koopman 双线性算子学习与安全约束优化加速 |

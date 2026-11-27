@@ -3,7 +3,7 @@
 [![CI Verification](https://github.com/dashitongzhi/KGC-MPC/actions/workflows/ci.yml/badge.svg)](https://github.com/dashitongzhi/KGC-MPC/actions/workflows/ci.yml)
 
 - **Public GitHub Repository**: [`https://github.com/dashitongzhi/KGC-MPC`](https://github.com/dashitongzhi/KGC-MPC)
-- **Compiled IEEE Manuscript (10 pages, `0 Overfull \hbox`)**: [KGC-MPC_Koopman_Perturbation_Control_IEEE.pdf](KGC-MPC_Koopman_Perturbation_Control_IEEE.pdf)
+- **Compiled IEEE Manuscript (10 pages, `0` box/font/hyperref warnings)**: [KGC-MPC_Koopman_Perturbation_Control_IEEE.pdf](KGC-MPC_Koopman_Perturbation_Control_IEEE.pdf)
 - **Turnkey Submission Suite & Journal Strategy**: [SUBMISSION_GUIDE.md](SUBMISSION_GUIDE.md), [submission/COVER_LETTER_IEEE.md](submission/COVER_LETTER_IEEE.md), [submission/DECLARATIONS_AND_METADATA.md](submission/DECLARATIONS_AND_METADATA.md)
 - **Chinese Defense & Formula Study Guide (SJTU-816)**: [STUDY_GUIDE_CN.md](STUDY_GUIDE_CN.md)
 - **Colab GPU Reproduction Notebook (Auto-Syncs to Drive)**: [colab_kgc_mpc_benchmark.ipynb](colab_kgc_mpc_benchmark.ipynb)
@@ -16,9 +16,9 @@ Reprogramming single-cell transcriptional trajectories under genetic (CRISPRa/CR
 
 $$z_{t+1} = A z_t + B h(u_t) + \Phi_\eta\!\Big(\sum_{\ell=1}^q (g_\ell^\top h(u_t))(p_\ell^\top z_t)\,r_\ell,\; z_t\Big), \qquad A = U\,\mathrm{diag}(\gamma_{\mathrm{schur}}\tanh\sigma)\,V^\top$$
 
-1. **Stiefel Polar-Factor Schur Contraction & Bilinear Small Gain (Prop. 1)**: Enforces $\|A\|_2 \le 0.95 < 1$ and $\|A^t\|_2 \le 0.95^t$ for all $t \ge 1$ (eliminating non-normal Kreiss transient norm blow-up) together with Hill-log saturation $h(u)_j = u_j / (1 + \alpha_j u_j)$ and optional small-gain cone projection ($\eta = 0.04$).
+1. **Stiefel Polar-Factor Schur Contraction & Bilinear Small Gain (Prop. 1)**: Enforces $\|A\|_2 \le 0.95 < 1$, $\|A^t\|_2 \le 0.95^t$ for all $t \ge 1$, and unity Kreiss constant $\mathcal{K}(A)=1$ (eliminating non-normal Kreiss transient norm blow-up; all four saved weights satisfy $\sigma_{\max}(A)\in[0.8897,0.9492]$) together with Hill-log saturation $h(u)_j = u_j / (1 + \alpha_j u_j)$ and optional small-gain cone projection ($\eta = 0.04$).
 2. **Finite-Horizon Controllability Gramian & $(1-1/e)$ Cocktails (Prop. 2)**: $W_c(S) = \epsilon I_r + \sum_{j \in S}\sum_{t=0}^{H-1}(A^t b_j)(A^t b_j)^\top$ provides monotone submodular $\log\det W_c(S)$ cocktail selection and directional minimum-energy $E_{\min}(j)$ unseen-target prioritization.
-3. **Condensed FISTA-AL Safety-Tube MPC & Certified RPI Practical ISS (Props. 3–4, Algorithm 2, Theorem 1)**: Eliminates trajectory rollouts via condensed coordinates using a closed-form warm-started BLAS / batched CUDA `FISTA-AL` solver (`CondensedSafeMPCSolver`) enforcing $\|P_\perp(z_t - z_{\mathrm{ref}})\|_2 \le \delta_{\mathrm{safe}}$ with DARE terminal cost. Combining empirical cross-seed residual RPI tightening $r_t$, $\tau$-step state prediction, and ancillary DARE feedback establishes recursive feasibility, tube invariance, and Practical ISS (Theorem 1, proved via a 3-part Lyapunov argument in Appendix A).
+3. **Condensed FISTA-AL Safety-Tube MPC & Projected RPI Practical ISS (Props. 3–4, Algorithm 2, Theorem 1)**: Eliminates trajectory rollouts in condensed coordinates with Moreau-envelope $C^{1,1}$ smoothness (Prop. 3, matching `float64` within $1.99\times 10^{-6}$ relative $L_2$ control error) using warm-started BLAS / batched CUDA `FISTA-AL` (`CondensedSafeMPCSolver`) enforcing $\|P_\perp(z_t - z_{\mathrm{ref}})\|_2 \le \delta_{\mathrm{safe}}$ with DARE terminal cost. Pairing causal delay prediction $\hat{z}_{t+\tau|t} = A^\tau z_t + \sum_{d=1}^\tau A^{d-1}B_S u_{t-d}$ (Algorithm 2), empirical cross-seed RPI tightening, and ancillary DARE feedback establishes recursive feasibility, tube invariance, and equilibrium-shifted Practical ISS (Theorem 1), while Prop. 4 shows orthogonal projected gain trims infinite-horizon RPI conservatism by **$40.3\%$** ($\mu_\perp = 5.741$ vs.\ $9.609$ isotropic at $\rho(A_{\mathrm{cl}})=0.8102$) and reconciles uncapped analytical vs.\ $0.45\,\delta_{\mathrm{safe}}$-capped stress regimes.
 
 ---
 
@@ -28,7 +28,7 @@ Executed across four real public perturbation cohorts (`Tesla T4` for Norman/Ada
 
 | Cohort / Benchmark | Real Scale | Key Result | Honest Comparison / Trade-Off |
 |---|---|---|---|
-| **Norman 2019** (GSE133344) | `91,205` CRISPRa cells (`3` seeds) | `combo_seen2` DE20 $r = \mathbf{0.948}$ (`99.9%` dir); `combo_seen0` `+0.046` over Linear (`0.260 vs 0.214`) | `GEARS-CoExpr` leads `unseen_single` (`0.477 vs 0.201`) via graph priors on unexcited $B_{:,j}$ |
+| **Norman 2019** (GSE133344) | `91,205` CRISPRa cells (`3` seeds) | `combo_seen2` DE20 $r = \mathbf{0.948}$ (`99.9%` dir); `combo_seen0` `+0.046` over Linear (`0.260 vs 0.214`); 15-block paired Wilcoxon vs `EDMD`: $p=8.54\times 10^{-4}$ ($q=4.27\times 10^{-3}$, `12/15` wins) | `GEARS-CoExpr` leads `unseen_single` (`0.477 vs 0.201`) via graph priors on unexcited $B_{:,j}$; overall 15-block parity ($p=0.454$) |
 | **Adamson 2016** (GSE90546) | `68,603` CRISPRi cells (`3` seeds) | `unseen_single` DE20 $r = \mathbf{0.728}$ (`90.3%` dir), **`+0.048`** over KGC-Linear (`0.680`) | Beats `EDMD` (`0.000`) & `CPA` (`-0.027`); behind `GEARS-CoExpr` (`0.796`) |
 | **Non-Normal Kreiss & Sensitivity** | Norman ($r=64$) | `KGC_Stiefel` ($\rho=0.8888, \sigma_{\max}=0.8897, \kappa(V)=75.73, \mathcal{K}_{\mathrm{lb}}=1.00$) stabilizes `0.400`; $\gamma_{\mathrm{schur}}\in[0.80,0.99]$ holds `seen2` `0.938–0.941`, $q\in[0,24]$ holds `0.935–0.941` | Dropping Stiefel (`No-Stiefel`) raises $\sigma_{\max}=1.0184$, $\mathcal{K}_{\mathrm{lb}}=1.0035$, $\kappa(V)=106.30$, `ro20=0.463` and collapses `combo_seen0` to `-0.005`; `EDMD` inflates **$8.06\times$** (`3.224`) via Kreiss transient gain despite $\rho=0.0533$ |
 | **Unified Safety MPC & Cocktail** | Norman ($H=8$, $k=1..8$) | Unified `FISTA-AL` hits **`0.0%` nominal viol.** across all $\delta_{\mathrm{safe}}\in[0.05,0.85]$ (**`-77.0%`** drift at $\delta=0.05$: `0.0500 vs 0.2177` LQR); mismatch `Tube-MPC` hits **`0.0%` viol.** everywhere (`0.0275 vs 0.1247` at $\delta=0.05$) and **#1 lowest target err** (`0.696`) at $\delta=0.25$ | `Box-LQR` violates `100.0%` for $\delta\le 0.15$; cocktail $\log\det W_c(S)$ rises `-429.17 -> -379.75` (`Top-Norm` `-381.09`); `KGC_MinEnergy` leads unseen directional AUPRC (`0.625`) |
@@ -42,14 +42,14 @@ Executed across four real public perturbation cohorts (`Tesla T4` for Norman/Ada
 
 ```text
 KGC-MPC/
-├── KGC-MPC_Koopman_Perturbation_Control_IEEE.pdf   # 10-page IEEE compiled manuscript (0 Overfull \hbox)
+├── KGC-MPC_Koopman_Perturbation_Control_IEEE.pdf   # 10-page IEEE compiled manuscript (0 LaTeX/Font/Box/Hyperref warnings)
 ├── LICENSE / requirements.txt / .gitignore / .github/workflows/ci.yml
 ├── README.md / STUDY_GUIDE_CN.md / SUBMISSION_GUIDE.md / colab_kgc_mpc_benchmark.ipynb
 ├── submission/ (COVER_LETTER_IEEE.md, DECLARATIONS_AND_METADATA.md)
-├── manuscript/ (main.tex, references.bib [36 keys], figures/p3_fig1..6, tables/p3_tab1..4)
+├── manuscript/ (main.tex [\RequirePackage[T1]{fontenc}], references.bib [36 keys], figures/p3_fig1..6, tables/p3_tab1..4)
 ├── src/        (kgc_mpc.py, baselines.py, data_loader.py, run_kgc_suite.py, run_tcst_benchmarks.py, make_assets.py, verify_paper.py)
 ├── tests/      (smoke_test.py)
-├── results/    (18 real GPU CSV/JSON artifacts incl. mpc_statistical_tests.csv & hyperparam_sensitivity.csv)
+├── results/    (19 real GPU CSV/JSON artifacts incl. mpc_statistical_tests.csv, hyperparam_sensitivity.csv, r2_theory_diagnostics.json)
 └── weights/    (norman_kgc_seed0.npz, sciplex3_{A549,MCF7,K562}_kgc.npz)
 ```
 

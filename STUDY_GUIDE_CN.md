@@ -2,8 +2,8 @@
 
 > **公开代码仓**：[`https://github.com/dashitongzhi/KGC-MPC`](https://github.com/dashitongzhi/KGC-MPC)  
 > **投稿操作指南**：[SUBMISSION_GUIDE.md](SUBMISSION_GUIDE.md)（含 3 分钟 `TODO(PERSONAL_INFO)` 填空清单与 Cover Letter）  
-> **对应论文**：[KGC-MPC_Koopman_Perturbation_Control_IEEE.pdf](KGC-MPC_Koopman_Perturbation_Control_IEEE.pdf)（10 页 IEEE 期刊双栏格式，`0 Overfull \hbox`）  
-> **核心控制成果**：**Stiefel 极分解 Schur 收缩（Prop. 1）+ Hill–双线性小增益 ISS + 有限时域能控性格拉姆矩阵 $W_c(S)$（Prop. 2：$(1-1/e)$ 次模鸡尾酒与最小能量选靶）+ 凝聚态 FISTA-AL 实时优化（Prop. 3，胜 Clarabel SOCP $110.9\times$ / SCS ADMM $16.5\times$）+ 标定 RPI 递推可行与 Practical ISS 延迟补偿 Tube-MPC（Prop. 4, Algorithm 2, Theorem 1）**
+> **对应论文**：[KGC-MPC_Koopman_Perturbation_Control_IEEE.pdf](KGC-MPC_Koopman_Perturbation_Control_IEEE.pdf)（10 页 IEEE 期刊双栏格式，`0 Overfull/Underfull/Font/Hyperref` 零告警）  
+> **核心控制成果**：**Stiefel 极分解 Schur 收缩与 $\mathcal{K}(A)=1$（Prop. 1）+ Hill–双线性小增益 ISS + 有限时域能控性格拉姆矩阵 $W_c(S)$（Prop. 2：$(1-1/e)$ 次模鸡尾酒与最小能量选靶）+ 凝聚态 FISTA-AL Moreau 包络光滑性与平衡态可行性（Prop. 3，`float32/float64` 控制误差 $\le 1.99\times 10^{-6}$，胜 Clarabel SOCP $110.9\times$ / SCS ADMM $16.5\times$）+ 因果延迟预测与正交投影 RPI 保守性紧界（Prop. 4 降保守性 $40.3\%$：$\mu_\perp=5.741$ vs.\ 各向同性 $9.609$，Algorithm 2, Theorem 1 递推可行与 Practical ISS）**
 
 ---
 
@@ -29,8 +29,8 @@ Paper 3 回答的是自动控制中的核心逆问题——**在多基因与多�
 | 有限时域能控性 Gramian（Eq. 4, Prop. 2） | $W_c(S) = \epsilon I_r + \sum_{j\in S}\sum_{t=0}^{H-1}(A^t b_j)(A^t b_j)^\top$；衡量基因子集 $S$ 在 $64$ 维流形中张开的可控椭球体积 |
 | 次模鸡尾酒选择（$(1-1/e)$ 保证） | $\log\det W_c(S)$ 是正规化、单调增次模函数，贪心算法必达全局最优至少 $1 - 1/e \approx 63.2\%$ 体积收益 |
 | 方向最小控制能量 $E_{\min}(j)$（Eq. 5） | 向目标差 $\Delta z = z_{\mathrm{tgt}} - A^H z_{\mathrm{src}}$ 所需最小能量与 $(\Delta z^\top C_H b_j)^2$ 成反比 |
-| 凝聚态 FISTA-AL 实时优化（Prop. 3） | 通过 Toeplitz 转移矩阵 $M_z, G_u$ 消去中间状态约束，仅在 $u\in[0,u_{\max}]^{Hk}$ 上做闭式加速近端梯度 + 对偶上升迭代 |
-| 鲁棒不变集 RPI + 延迟补偿 + Practical ISS（Prop. 4, Alg. 2, Thm. 1） | 由校准残差 $w_{\mathrm{base}}$ 与辅助律 $K_{\mathrm{DARE}}$ 构成收紧管边界 $\delta_{\mathrm{nom},t} = \delta_{\mathrm{safe}} - r_t$，在名义可行且有界失配/延迟下由三步 Lyapunov 证明递归可行性与 Practical ISS |
+| 凝聚态 FISTA-AL 光滑与可行性（Prop. 3） | 通过 Toeplitz 矩阵消去中间状态，利用闭球 Moreau 包络 $\phi_t=\frac{\rho}{2}\mathrm{dist}^2(e_t, B_2(\delta_{\mathrm{safe}}-\lambda_t/\rho))$ 严格证明梯度 Lipschitz 常数 $2L_{\mathrm{qp}}+\rho\|\Gamma_\perp\|_2^2$（`float32` 与 `float64` 轨迹差 $\le 1.99\times 10^{-6}$）与零输入二分法严格可行 |
+| 正交投影 RPI 紧界与因果延迟 Tube-MPC（Prop. 4, Alg. 2, Thm. 1） | 精确因果卷积预测 $\hat{z}_{t+\tau|t} = A^\tau z_t + \sum_{d=1}^\tau A^{d-1}B_S u_{t-d}$；由 $\mu_\perp = \sum\|P_\perp A_{\mathrm{cl}}^s\|_2 = 5.741$ 将各向同性 RPI 界 $(1-\gamma_{\mathrm{cl}})^{-1}=9.609$ 收窄 **$40.3\%$**，并严格区分未封顶理论不变集区与 $\kappa_{\mathrm{mis}}=5$ 下 $0.45\delta_{\mathrm{safe}}$ 封顶区，由三步 Lyapunov 证明递归可行性与 Practical ISS |
 
 ---
 
@@ -68,7 +68,7 @@ Paper 3 回答的是自动控制中的核心逆问题——**在多基因与多�
 | TCST 实时与压测基准 | [src/run_tcst_benchmarks.py](src/run_tcst_benchmarks.py) | `Clarabel`/`SCS` 对比、CPU BLAS vs A100 $B=1..256$、$N=20$ 靶点 $\times$ 12 工况全组件消融 + Wilcoxon BH-FDR、Kreiss 与超参灵敏度 |
 | 基线对照 | [src/baselines.py](src/baselines.py) | `UnconstrainedEDMD`, `CPALatentAE`, `GEARSCoExprGNN`, `compute_linear_additive_baseline` |
 | 流式大数据加载 | [src/data_loader.py](src/data_loader.py) | C 引擎分块稀疏加载 `Sci-Plex3` (762,795) 与无表头适配 `Sci-Plex4` (98,397) |
-| 全套一致性检验 | [src/verify_paper.py](src/verify_paper.py) | 核对全部 `weights/*.npz` ($\sigma_{\max}(A)\le 0.955$)、18 份 CSV/JSON 产物及 `10 pages`、`0 Overfull` |
+| 全套一致性检验 | [src/verify_paper.py](src/verify_paper.py) | 核对全部 `weights/*.npz` ($\sigma_{\max}(A)\in[0.8897,0.9492]$)、19 份 CSV/JSON 产物（含 `r2_theory_diagnostics.json`）及 `10 pages`、`0` LaTeX/Font/Box/Hyperref 告警 |
 
 ---
 
