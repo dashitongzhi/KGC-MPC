@@ -62,6 +62,8 @@ def main() -> None:
         "hyperparam_sensitivity.csv",
         "environment_tcst.json",
         "r2_theory_diagnostics.json",
+        "mpc_realtime_l4_exclusive.csv",
+        "environment_l4_exclusive.json",
     ]
     for fn in req_res:
         assert (res_dir / fn).is_file(), f"Missing results/{fn}"
@@ -217,6 +219,27 @@ def main() -> None:
     st_nodly = df_st[(df_st["stress_axis"] == "delay_steps") & (df_st["stress_value"] == 3.0) & (df_st["method"] == "Tube-MPC w/o Delay-Pred")].iloc[0]
     assert f"{st_dly3['norm_offtarget_mean']:.3f}" in tex_txt and f"{st_nodly['norm_offtarget_mean']:.3f}" in tex_txt
 
+    env_tcst = json.loads((res_dir / "environment_tcst.json").read_text())
+    assert env_tcst["exclusive_gpu_verified"] is False and int(env_tcst["active_compute_procs_at_finish"]) == 2
+    env_l4 = json.loads((res_dir / "environment_l4_exclusive.json").read_text())
+    assert "NVIDIA L4" in env_l4["gpu"] and env_l4["exclusive_gpu_verified"] is True
+    assert int(env_l4["active_compute_procs_before"]) == 0
+    assert int(env_l4["competing_compute_procs_during_run"]) == 0
+    assert int(env_l4["active_compute_procs_at_finish"]) == 0
+    assert int(env_l4["crossover_batch_size"]) == 16
+    df_l4 = pd.read_csv(res_dir / "mpc_realtime_l4_exclusive.csv")
+    assert len(df_l4) == 59 and set(df_l4["sweep_type"]) == {"batch_size", "horizon", "n20_tube_mpc"}
+    fista_tube_l4 = df_l4[df_l4["solver"].str.contains("FISTA-AL|Tube-MPC")]
+    assert float(fista_tube_l4["constraint_sat_rate"].min()) == 1.0
+    assert float(fista_tube_l4["feasible_rate"].min()) == 1.0
+    l4_b256 = df_l4[(df_l4["sweep_type"] == "batch_size") & (df_l4["batch_size"] == 256)].iloc[0]
+    l4_b64 = df_l4[(df_l4["sweep_type"] == "batch_size") & (df_l4["batch_size"] == 64)].iloc[0]
+    l4_n20_k5 = df_l4[(df_l4["sweep_type"] == "n20_tube_mpc") & (df_l4["regime"] == "mismatch_k5") & (df_l4["batch_size"] == 20)].iloc[0]
+    assert f"{float(l4_b256['mean_ms']):.3f}" in tex_txt
+    assert f"{float(l4_b256['cuda_event_mean_ms']):.3f}" in tex_txt
+    assert f"{float(l4_b64['mean_ms']):.3f}" in tex_txt
+    assert f"{float(l4_n20_k5['mean_ms']):.3f}" in tex_txt
+
     r2_diag = json.loads((res_dir / "r2_theory_diagnostics.json").read_text())
     rpi_d = r2_diag["rpi_conservatism_norman_seed0"]
     ps_15 = r2_diag["perturb_seq_paired_15blocks"]
@@ -232,7 +255,8 @@ def main() -> None:
     print(
         f"PAPER3_VERIFICATION_PASSED | PDF SHA-256={sha_root[:16]}... | N=1,021,000 cells, "
         f"{len(df_p)} Perturb rows, {len(df_s3)} SciPlex3 + {len(df_s4)} SciPlex4 + {len(df_mm)} Mismatch + "
-        f"{len(df_rt)} RT + {len(df_st)} Stress (N=20 targets) + {len(df_stat)} Wilcoxon + {len(df_sens)} Sens rows, "
+        f"{len(df_rt)} Shared-A100 RT + {len(df_l4)} Excl.-L4 RT/Tube rows + {len(df_st)} Stress (N=20) + "
+        f"{len(df_stat)} Wilcoxon + {len(df_sens)} Sens rows, "
         f"{len(cites)}/{len(bib_keys)} cites verified, {n_pages} pages, 0 LaTeX/Font/Box/Hyperref warnings."
     )
 

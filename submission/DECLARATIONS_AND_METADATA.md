@@ -37,7 +37,7 @@ Predicting cellular transcriptional trajectories under genetic and chemical pert
 ## 4. Standard Compliance Declarations (Copy-Paste Ready)
 
 - **Data and Code Availability Statement**:
-  > All experiments analyze publicly available de-identified benchmark datasets: Norman et al. Perturb-seq CRISPRa (`GSE133344`), Adamson et al. Perturb-seq CRISPRi (`GSE90546`), and Srivatsan et al. Sci-Plex3 (`GSE139944`) and Sci-Plex4 (`GSM4150379`). Complete Python/PyTorch solver implementations, Clarabel/SCS scaling harnesses, Google Colab reproduction notebooks, trained model weights, figure/table scripts, and verified experimental archives are publicly available under the MIT license at `https://github.com/dashitongzhi/KGC-MPC`.
+  > All experiments analyze publicly available de-identified benchmark datasets: Norman et al. Perturb-seq CRISPRa (`GSE133344`), Adamson et al. Perturb-seq CRISPRi (`GSE90546`), and Srivatsan et al. Sci-Plex3 (`GSE139944`) and Sci-Plex4 (`GSM4150379`). Complete Python/PyTorch solver implementations, Clarabel/SCS scaling harnesses, exclusive-L4 hardware CUDA-event cross-check logs, Google Colab reproduction notebooks, trained model weights, figure/table scripts, and verified experimental archives are publicly available under the MIT license at `https://github.com/dashitongzhi/KGC-MPC`.
 - **Declaration of Competing Interest**:
   > The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
 - **Ethics & Consent Statement**:

@@ -49,7 +49,7 @@ Paper 3 回答的是自动控制中的核心逆问题——**在多基因与多�
 ### 3.3 实时求解器对决与 $N=20$ 靶点全组件统计显著性消融（Table IV & Fig. 6）
 - **CPU BLAS vs Conic 求解器 & A100 批处理交叉点 $B^\star=8$**：
   - 热启动 CPU BLAS `FISTA-AL` 从 $H=4$ 到 $H=32$ 仅需 **`4.45 -> 18.61 ms/step`**（$H=8$ `6.33 ms`，比冷启动 `22.45 ms` 快 `17.1%`），与精确二阶锥内点法 `CVXPY-Clarabel SOCP` 最优目标值差距仅 **`0.17%–0.30%`**，但在 $H=32$ 上比 `Clarabel`（`2063.1 ms`）快 **`110.9×`**、比 `CVXPY-SCS ADMM`（`307.74 ms`）快 **`16.5×`**、比 `Autograd-Adam`（`4762.4 ms`，`0.0%` 满足率）快 **`255.9×`**！
-  - 在共享 `A100-SXM4-80GB` 上（`exclusive_gpu_verified: false`，`procs=2`），单轨迹 $B=1$ 因 CUDA 启动开销耗时 `41.16 ms`，但批量并行药筛时从 $B^\star=8$（`5.24 ms/traj`）反超 CPU，并在 $B=64$ 达 **`0.671 ms/traj`**、$B=256$ 达 **`0.168 ms/traj`**（间隙稳定 `0.28%`）。
+  - 在共享 `A100-SXM4-80GB` 上（`exclusive_gpu_verified: false`，`procs=2`），单轨迹 $B=1$ 因 CUDA 启动开销耗时 `41.16 ms`，但批量并行药筛时从 $B^\star=8$（`5.24 ms/traj`）反超 CPU，并在 $B=64$ 达 **`0.671 ms/traj`**、$B=256$ 达 **`0.168 ms/traj`**（间隙稳定 `0.28%`）。进一步在**零竞争独占 `NVIDIA L4`**（`exclusive_gpu_verified: true`，前后运行中均 `procs=0`，`CUDA Event` + 同步墙钟，`OMP_NUM_THREADS=2`）实测交叉验证：单轨 $B=1$ 为 `35.41 ms`（Event `35.34 ms`），在 $B^\star=16$（`2.42 ms/traj`）反超同机 CPU BLAS（`4.81 ms`），$B=64$ 达 **`0.593 ms/traj`**（Event `0.592 ms`），$B=256$ 达 **`0.150 ms/traj`**（Event `0.149 ms`，gap `0.56%`，`100.0%` 满足率），且 $H=4..32$ 全程保持 `0.613->0.606 ms/traj`（$B=64$）与 `0.153->0.154 ms/traj`（$B=256$），$N=20$ 批量闭环 `Tube-MPC`（$B=20$）仅 **`1.882–1.895 ms/traj`**（Event `1.879–1.892 ms`，`100.0%` 递推可行与满足率）。
 - **$N=20$ 靶点 $\times$ 12 压测工况（240 幕/控制器）+ Wilcoxon BH-FDR 检验**：
   - 完整 **`KGC Tube-MPC (RPI+Delay)`** 在全部 240 幕强失配（$\kappa\le 5$）、强饱和（$u_{\max}\ge 0.25$）、多步延迟（$\tau\le 3$）中取得 **`100.0%` 递推可行性与 `100.0%` 安全管满足率**（总归一化漂移 `0.425`）。
   - **真消融定责**：
@@ -66,9 +66,10 @@ Paper 3 回答的是自动控制中的核心逆问题——**在多基因与多�
 |---|---|---|
 | 核心控制算法 | [src/kgc_mpc.py](src/kgc_mpc.py) | `polar_orthogonal`, `KGCSystem` (含 `stiefel_contraction`), `compute_nonnormal_diagnostics`, `CondensedSafeMPCSolver` (`fista_al`/`adam_penalty`), `TubeSafeMPCController` (`use_ancillary`/`use_safety_guard`), `select_cocktail_submodular` |
 | TCST 实时与压测基准 | [src/run_tcst_benchmarks.py](src/run_tcst_benchmarks.py) | `Clarabel`/`SCS` 对比、CPU BLAS vs A100 $B=1..256$、$N=20$ 靶点 $\times$ 12 工况全组件消融 + Wilcoxon BH-FDR、Kreiss 与超参灵敏度 |
+| 独占 L4 硬件复核 | [src/run_l4_exclusive_audit.py](src/run_l4_exclusive_audit.py) | 零竞争进程检查 + `NVIDIA L4` (`CUDA Event`/墙钟) $B=1..256$、$H=4..32$ 与 $N=20$ Tube-MPC 实测复核 |
 | 基线对照 | [src/baselines.py](src/baselines.py) | `UnconstrainedEDMD`, `CPALatentAE`, `GEARSCoExprGNN`, `compute_linear_additive_baseline` |
 | 流式大数据加载 | [src/data_loader.py](src/data_loader.py) | C 引擎分块稀疏加载 `Sci-Plex3` (762,795) 与无表头适配 `Sci-Plex4` (98,397) |
-| 全套一致性检验 | [src/verify_paper.py](src/verify_paper.py) | 核对全部 `weights/*.npz` ($\sigma_{\max}(A)\in[0.8897,0.9492]$)、19 份 CSV/JSON 产物（含 `r2_theory_diagnostics.json`）及 `10 pages`、`0` LaTeX/Font/Box/Hyperref 告警 |
+| 全套一致性检验 | [src/verify_paper.py](src/verify_paper.py) | 核对全部 `weights/*.npz` ($\sigma_{\max}(A)\in[0.8897,0.9492]$)、21 份 CSV/JSON 产物（含 `mpc_realtime_l4_exclusive.csv`、`environment_l4_exclusive.json`、`r2_theory_diagnostics.json`）及 `10 pages`、`0` LaTeX/Font/Box/Hyperref 告警 |
 
 ---
 

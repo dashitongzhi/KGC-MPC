@@ -843,13 +843,16 @@ def make_fig6_mpc_realtime_stress() -> None:
         arrowprops=dict(arrowstyle="->", color="#1B4F72", lw=0.8),
     )
 
-    # (b) A100 GPU batch-size crossover (B = 1..256) vs CPU BLAS (H=8, r=64)
+    # (b) Shared-A100 & Verified-Exclusive L4 batch-size crossover (B = 1..256) vs CPU BLAS (H=8, r=64)
+    rt_l4 = pd.read_csv(RESULTS / "mpc_realtime_l4_exclusive.csv")
     bs = rt[rt["sweep_type"] == "batch_size"].sort_values("batch_size")
+    bs_l4 = rt_l4[rt_l4["sweep_type"] == "batch_size"].sort_values("batch_size")
     cpu_h8 = float(hz[(hz["solver"] == "FISTA-AL (CPU BLAS Warm)") & (hz["horizon"] == 8)]["mean_ms"].iloc[0])
     clar_h8 = float(hz[(hz["solver"] == "CVXPY-Clarabel (SOCP)") & (hz["horizon"] == 8)]["mean_ms"].iloc[0])
-    axes[0, 1].plot(bs["batch_size"], bs["mean_ms"], color="#2E86C1", marker="o", lw=1.75, ms=4.2, label="FISTA-AL Shared-A100 (ms/traj)")
-    axes[0, 1].axhline(cpu_h8, color="#1B4F72", ls="--", lw=1.35, label=f"CPU BLAS Warm ({cpu_h8:.2f} ms)")
-    axes[0, 1].axhline(clar_h8, color="#117A65", ls=":", lw=1.35, label=f"Clarabel SOCP ({clar_h8:.1f} ms)")
+    axes[0, 1].plot(bs["batch_size"], bs["mean_ms"], color="#2E86C1", marker="o", lw=1.7, ms=4.0, label="FISTA-AL Shared-A100 (ms/traj)")
+    axes[0, 1].plot(bs_l4["batch_size"], bs_l4["mean_ms"], color="#0E6251", marker="s", ls="-.", lw=1.55, ms=3.4, label="FISTA-AL Excl.-L4 (ms/traj)")
+    axes[0, 1].axhline(cpu_h8, color="#1B4F72", ls="--", lw=1.25, label=f"CPU BLAS Warm ({cpu_h8:.2f} ms)")
+    axes[0, 1].axhline(clar_h8, color="#117A65", ls=":", lw=1.25, label=f"Clarabel SOCP ({clar_h8:.1f} ms)")
     axes[0, 1].set_xscale("log", base=2)
     axes[0, 1].set_yscale("log")
     axes[0, 1].set_ylim(0.08, 125.0)
@@ -857,28 +860,29 @@ def make_fig6_mpc_realtime_stress() -> None:
     axes[0, 1].set_xticklabels([str(int(b)) for b in bs["batch_size"].tolist()])
     axes[0, 1].set_xlabel("Parallel Trajectory Batch Size $B$ ($H=8, r=64$)")
     axes[0, 1].set_ylabel("Amortized Latency (ms/traj, log)")
-    axes[0, 1].set_title("(b) A100 Batch Scaling & CPU-to-GPU Crossover ($B^\\star=8$)")
-    axes[0, 1].legend(loc="upper right", frameon=True, framealpha=0.94, edgecolor="#CBD5E1", fontsize=5.5)
+    axes[0, 1].set_title("(b) Shared-A100 & Exclusive-L4 Batch Scaling")
+    axes[0, 1].legend(loc="upper right", frameon=True, framealpha=0.94, edgecolor="#CBD5E1", fontsize=5.15)
     axes[0, 1].grid(True, which="both", alpha=0.22, ls="--", lw=0.5)
     b8_val = float(bs[bs["batch_size"] == 8]["mean_ms"].iloc[0])
     b256_val = float(bs[bs["batch_size"] == 256]["mean_ms"].iloc[0])
+    l4_b256_val = float(bs_l4[bs_l4["batch_size"] == 256]["mean_ms"].iloc[0])
     axes[0, 1].annotate(
-        f"Crossover $B^\\star=8$\n({b8_val:.2f} vs {cpu_h8:.2f} ms CPU)",
+        f"A100 $B^\\star=8$ ({b8_val:.2f} vs {cpu_h8:.2f} CPU)",
         xy=(8, b8_val),
-        xytext=(1.15, 0.35),
-        fontsize=5.4,
+        xytext=(1.1, 0.44),
+        fontsize=5.2,
         color="#1B4F72",
         fontweight="bold",
         arrowprops=dict(arrowstyle="->", color="#1B4F72", lw=0.8),
     )
     axes[0, 1].annotate(
-        f"$B=256$: {b256_val:.3f} ms/traj\n({cpu_h8/b256_val:.1f}$\\times$ vs CPU)",
-        xy=(256, b256_val),
-        xytext=(24, 2.3),
-        fontsize=5.4,
-        color="#2E86C1",
+        f"$B=256$: {b256_val:.3f} A100\n{l4_b256_val:.3f} Excl.-L4 ms/traj",
+        xy=(256, l4_b256_val),
+        xytext=(8.0, 0.102),
+        fontsize=5.2,
+        color="#0E6251",
         fontweight="bold",
-        arrowprops=dict(arrowstyle="->", color="#2E86C1", lw=0.8),
+        arrowprops=dict(arrowstyle="->", color="#0E6251", lw=0.8),
     )
 
     # (c) Strong mismatch ($kappa in [1, 5]$, N=20): Satisfaction (%) & w/o RPI ablation
@@ -1169,12 +1173,16 @@ def make_table_2() -> None:
 
 def make_table_4_realtime_stress() -> None:
     rt = pd.read_csv(RESULTS / "mpc_realtime_scaling.csv")
+    rt_l4 = pd.read_csv(RESULTS / "mpc_realtime_l4_exclusive.csv")
     st = pd.read_csv(RESULTS / "mpc_stress_tests.csv")
     stats = pd.read_csv(RESULTS / "mpc_statistical_tests.csv").set_index(["regime", "comparator"])
 
     hz = rt[rt["sweep_type"] == "horizon"].set_index(["horizon", "solver"])
     dm = rt[rt["sweep_type"] == "dimension"].set_index(["latent_dim", "solver"])
     bs = rt[rt["sweep_type"] == "batch_size"].set_index(["batch_size", "solver"])
+    l4_bs = rt_l4[rt_l4["sweep_type"] == "batch_size"].set_index(["batch_size", "solver"])
+    l4_hz = rt_l4[rt_l4["sweep_type"] == "horizon"].set_index(["horizon", "solver"])
+    l4_n20 = rt_l4[rt_l4["sweep_type"] == "n20_tube_mpc"].set_index(["regime", "solver"])
     stm = st.set_index(["stress_axis", "stress_value", "method"])
 
     def _sig_star(q_val: float) -> str:
@@ -1187,7 +1195,7 @@ def make_table_4_realtime_stress() -> None:
     lines = [
         "\\begin{table}[t]",
         "\\centering",
-        "\\caption{Real-Time FISTA-AL vs.\\ Clarabel/SCS \\& $N=20$ Target RPI Tube-MPC Ablations ($*$: BH-FDR $q<0.05$; $**$: $q<0.001$ vs.\\ Full).}",
+        "\\caption{Real-Time FISTA-AL (CPU/A100/Excl.-L4) vs.\\ Clarabel/SCS \\& $N=20$ RPI ($*$: $q<0.05$; $**$: $q<0.001$ vs.\\ Full).}",
         "\\label{tab:mpc_realtime_stress}",
         "\\scriptsize",
         "\\setlength{\\tabcolsep}{0.9pt}",
@@ -1199,7 +1207,10 @@ def make_table_4_realtime_stress() -> None:
     ]
     for label, row in [
         ("FISTA A100 ($B{=}256$)", bs.loc[(256, "FISTA-AL (A100 Batch/traj)")]),
+        ("FISTA Excl.-L4 ($B{=}256$)", l4_bs.loc[(256, "FISTA-AL (L4 Batch/traj)")]),
         ("FISTA A100 ($B{=}64,H{=}8$)", hz.loc[(8, "FISTA-AL (A100 B=64/traj)")]),
+        ("FISTA Excl.-L4 ($B{=}64,H{=}32$)", l4_hz.loc[(32, "FISTA-AL (L4 B=64/traj)")]),
+        ("Tube Excl.-L4 ($B{=}20,\\kappa{=}5$)", l4_n20.loc[("mismatch_k5", "Tube-MPC (L4 B=20 Batched/traj)")]),
         ("FISTA CPU Warm ($H{=}8$)", hz.loc[(8, "FISTA-AL (CPU BLAS Warm)")]),
         ("FISTA CPU Cold ($H{=}8$)", hz.loc[(8, "FISTA-AL (CPU BLAS Cold)")]),
         ("SCS ADMM ($H{=}8$)", hz.loc[(8, "CVXPY-SCS (Conic ADMM)")]),
@@ -1213,8 +1224,8 @@ def make_table_4_realtime_stress() -> None:
         gap_s = "--" if pd.isna(row["opt_gap_pct"]) else f"{float(row['opt_gap_pct']):.2f}\\%"
         mean_v = float(row["mean_ms"])
         p95_v = float(row["p95_ms"])
-        mean_s = f"{mean_v:.1f}" if mean_v >= 1000.0 else f"{mean_v:.2f}"
-        p95_s = f"{p95_v:.1f}" if p95_v >= 1000.0 else f"{p95_v:.2f}"
+        mean_s = f"{mean_v:.1f}" if mean_v >= 1000.0 else (f"{mean_v:.3f}" if mean_v < 1.0 else f"{mean_v:.2f}")
+        p95_s = f"{p95_v:.1f}" if p95_v >= 1000.0 else (f"{p95_v:.3f}" if p95_v < 1.0 else f"{p95_v:.2f}")
         lines.append(
             f"{label} & {mean_s} & {p95_s} & {gap_s} & {float(row['constraint_sat_rate'])*100:.1f}\\% \\\\"
         )
