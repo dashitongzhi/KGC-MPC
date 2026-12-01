@@ -1,0 +1,47 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.80in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\emergencystretch=1.5em
+\pagestyle{empty}
+
+\begin{document}
+
+[TODO(PERSONAL\_INFO): Date, e.g., December 1, 2026]
+
+\vspace{4pt}
+To the Editor-in-Chief and Editorial Board\\
+\textit{Automatica}
+
+\vspace{4pt}
+Dear Editor-in-Chief and Editors,
+
+We submit our manuscript entitled \textbf{``Schur-Stable Bilinear Koopman Control, Finite-Horizon Gramian Target Ranking, and Safety-Constrained MPC for Single-Cell Perturbation Steering''} for consideration as a Regular Paper in \textit{Automatica}.
+
+Driving nonlinear transcriptional states toward target equilibria using finite-horizon genetic or chemical inputs while strictly enforcing off-target state bounds requires rigorous operator-theoretic system identification coupled with robust constrained model predictive control. Standard dynamic mode decomposition (\texttt{EDMD}) learns unconstrained linear predictors whose non-normal eigenvectors trigger large Kreiss transient norm surges even when eigenvalues lie inside the unit disk, while static single-cell regression models lack actuator reachability metrics and closed-loop safety certificates. We introduce \textbf{KGC-MPC}, uniting Stiefel polar-factor Schur contraction, finite-horizon controllability Gramian optimization, Moreau-smooth condensed \texttt{FISTA-AL} optimization, and delay-compensated Robust Positive Invariant (RPI) Tube-MPC with formal Practical Input-to-State Stability (ISS) proofs.
+
+\textbf{Theoretical and Algorithmic Contributions:}
+\begin{enumerate}\setlength{\itemsep}{2pt}
+    \item \textbf{Non-Normal Contraction and Bilinear Small-Gain ISS (Proposition~1):} Stiefel polar parameterization $A = U\,\mathrm{diag}(\gamma_{\mathrm{schur}}\tanh\sigma)\,V^\top$ guarantees $\|A\|_2 \le 0.95 < 1$, $\|A^t\|_2 \le 0.95^t$, and unity Kreiss constant $\mathcal{K}(A)=1$, suppressing \texttt{EDMD}'s $8.06\times$ 20-step norm inflation ($0.400$ vs.\ $3.224$) and preventing the $\sigma_{\max}(A)=1.0184$ instability observed when Stiefel retraction is removed.
+    \item \textbf{Submodular Gramian Design and Exact Forward-Projection Energy (Proposition~2):} Proves $(1 - 1/e)$ monotone submodular $\log\det W_c(S)$ cocktail approximation ($-429.17 \to -379.75$) and derives directional minimum-energy prioritization $E_{\min}(j)$ from full forward projection $u_j^{\mathrm{dir}} = \|\Delta z\|_2^2 / (\Delta z^\top C_H b_j)$ ($0.625$ AUPRC on 23 unseen Norman perturbations).
+    \item \textbf{Moreau-Smooth Condensed \texttt{FISTA-AL} (Proposition~3):} Establishes global $2L_{\mathrm{qp}}+\rho\|\Gamma_\perp\|_2^2$ Lipschitz smoothness and zero-input bisection feasibility, matching \texttt{Clarabel SOCP} within $0.17\%\text{--}0.30\%$ while achieving $110.9\times$ CPU speedup at $H=32$ and $0.150\text{--}0.168\,\mathrm{ms/traj}$ batched GPU throughput ($B=256$).
+    \item \textbf{Projected RPI Tightening, Boundary Lyapunov, and Practical ISS (Proposition~4, Algorithm~2, Theorem~1):} Bounds lumped bilinear/Hill mismatch $\bar{w}$, cuts isotropic RPI conservatism by $40.3\%$ ($\mu_\perp = 5.741$ vs.\ $9.609$), certifies both interior DARE ($\mathcal{X}_f$) and zero-input boundary Lyapunov $P_0$ ($A^\top P_0 A - P_0 = -Q$, residual $5.33\times 10^{-15}$) terminal descent under box constraints $[0,u_{\max}]^k$, and maintains $100.0\%$ recursive feasibility across 240 stress episodes and $1{,}021{,}000$ single cells.
+\end{enumerate}
+
+\textbf{Originality, Availability, and Conflict of Interest:}
+This manuscript is original, unpublished, and not under review elsewhere. Accompanying Research Highlights, Graphical Abstract, and Declaration of Competing Interest are provided, and full source code, weights, and benchmark logs are MIT-licensed at \url{https://github.com/dashitongzhi/KGC-MPC}. The authors declare no competing interests.
+
+\vspace{4pt}
+Sincerely,
+
+\textbf{[TODO(PERSONAL\_INFO): Author Full Name]}\\
+{[TODO(PERSONAL\_INFO): Title, Department / School, University / Institution]}\\
+{[TODO(PERSONAL\_INFO): City, Postal Code, Country]}\\
+E-mail: \texttt{[TODO(PERSONAL\_INFO): author@institution.edu]}\\
+ORCID: \texttt{[TODO(PERSONAL\_INFO): 0000-0000-0000-0000]}
+
+\end{document}

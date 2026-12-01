@@ -22,10 +22,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install numpy scipy pandas scikit-learn matplotlib
+          pip install numpy scipy pandas scikit-learn matplotlib pypdf
 
       - name: Run offline smoke tests
         run: python -B tests/smoke_test.py
+
+      - name: Check author profile stamping dry-run
+        run: python -B src/apply_author_info.py --profile submission/author_profile.template.json --dry-run
 
       - name: Regenerate manuscript figures and tables
         run: python -B src/make_assets.py

@@ -43,6 +43,19 @@
     "delay_tau3_projected_gain": 2.6715847942035915,
     "delay_tau3_reduction_pct": 10.94717352654695
   },
+  "zero_input_lyapunov_boundary": {
+    "r_dim": 64,
+    "k_actuators": 8,
+    "q_weight": 1.0,
+    "r_weight": 0.05,
+    "max_lyapunov_residual": 5.329070518200751e-15,
+    "eig_min_P0": 1.0465811347345013,
+    "eig_max_P0": 4.779656629838046,
+    "eig_min_P0_minus_P_dare": -8.014143483744424e-15,
+    "eig_max_P0_minus_P_dare": 1.3731246875522296,
+    "p0_spd": true,
+    "p0_dominates_p_dare": true
+  },
   "fista_al_precision_and_smoothness": {
     "H=4": {
       "L_qp": 2.767556968444583,

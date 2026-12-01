@@ -1,16 +1,48 @@
-"""Strict reproducibility, weight-matrix Schur stability, LaTeX, and CSV parity verification for Paper 3 (KGC-MPC)."""
+"""Strict reproducibility, weight-matrix Schur stability, LaTeX, submission bundle, and CSV parity verification for Paper 3 (KGC-MPC)."""
 from __future__ import annotations
 
 import hashlib
 import json
-import re
 from pathlib import Path
+import re
+import zipfile
 
 import numpy as np
 import pandas as pd
+from pypdf import PdfReader
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _check_log_clean(log_path: Path, is_main: bool = False) -> int | None:
+    txt = log_path.read_text(errors="ignore")
+    pats = [
+        "LaTeX Error",
+        "Emergency stop",
+        "Undefined control sequence",
+        "Warning--",
+        "There were undefined citations",
+        "There were undefined references",
+        "Overfull \\hbox",
+        "Overfull \\vbox",
+        "Underfull \\hbox",
+        "Underfull \\vbox",
+        "LaTeX Font Warning",
+        "Package hyperref Warning",
+        "Package microtype Warning",
+    ]
+    for pat in pats:
+        assert pat not in txt, f"LaTeX log error/warning ({pat!r}) in {log_path.relative_to(ROOT)}"
+    if is_main:
+        m_pg = re.search(r"Output written on main\.(?:xdv|pdf) \((\d+) pages", txt)
+        assert m_pg is not None, "Could not find Output written page count in main.log"
+        return int(m_pg.group(1))
+    return None
 
 
 def main() -> None:
@@ -23,10 +55,12 @@ def main() -> None:
     wt_dir = ROOT / "weights"
     fig_dir = ROOT / "manuscript" / "figures"
     tab_dir = ROOT / "manuscript" / "tables"
+    sub_dir = ROOT / "submission"
 
     assert root_pdf.is_file() and man_pdf.is_file(), "Missing Paper 3 compiled PDFs."
-    sha_root = hashlib.sha256(root_pdf.read_bytes()).hexdigest()
-    sha_man = hashlib.sha256(man_pdf.read_bytes()).hexdigest()
+    assert root_pdf.read_bytes()[:5] == b"%PDF-" and root_pdf.stat().st_size > 200_000, "Invalid compiled PDF."
+    sha_root = _sha256(root_pdf)
+    sha_man = _sha256(man_pdf)
     assert sha_root == sha_man, "Root PDF and manuscript/main.pdf differ."
 
     for doc in [
@@ -34,13 +68,58 @@ def main() -> None:
         "STUDY_GUIDE_CN.md",
         "SUBMISSION_GUIDE.md",
         "LICENSE",
+        "CITATION.cff",
         "requirements.txt",
         ".github/workflows/ci.yml",
+        "src/apply_author_info.py",
+        "src/build_submission_bundle.py",
+        "submission/author_profile.template.json",
         "submission/COVER_LETTER_IEEE.md",
         "submission/DECLARATIONS_AND_METADATA.md",
+        "submission/cover_letter_ieee_tcst.tex",
+        "submission/cover_letter_automatica.tex",
+        "submission/cover_letter_ieee_tcyb.tex",
+        "submission/highlights_automatica.tex",
+        "submission/declaration_of_interest.tex",
+        "submission/Cover_Letter_IEEE_TCST.pdf",
+        "submission/Cover_Letter_Automatica.pdf",
+        "submission/Cover_Letter_IEEE_TCYB.pdf",
+        "submission/Highlights_Automatica.pdf",
+        "submission/Declaration_of_Interest_Elsevier.pdf",
+        "submission/Graphical_Abstract.pdf",
+        "submission/Graphical_Abstract.png",
         "colab_kgc_mpc_benchmark.ipynb",
     ]:
-        assert (ROOT / doc).is_file(), f"Missing Paper 3 deliverable: {doc}"
+        p = ROOT / doc
+        assert p.is_file() and p.stat().st_size > 40, f"Missing/empty Paper 3 deliverable: {doc}"
+
+    ga_pdf = sub_dir / "Graphical_Abstract.pdf"
+    ga_png = sub_dir / "Graphical_Abstract.png"
+    assert ga_pdf.read_bytes()[:5] == b"%PDF-" and ga_pdf.stat().st_size > 5000, "Invalid Graphical_Abstract.pdf"
+    assert ga_png.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and ga_png.stat().st_size > 10_000, "Invalid Graphical_Abstract.png"
+
+    for sub_pdf_name in [
+        "Cover_Letter_IEEE_TCST.pdf",
+        "Cover_Letter_Automatica.pdf",
+        "Cover_Letter_IEEE_TCYB.pdf",
+        "Highlights_Automatica.pdf",
+        "Declaration_of_Interest_Elsevier.pdf",
+    ]:
+        sp_p = sub_dir / sub_pdf_name
+        assert sp_p.read_bytes()[:5] == b"%PDF-" and sp_p.stat().st_size > 3000, f"Invalid {sub_pdf_name}"
+        sp_pages = len(PdfReader(str(sp_p)).pages)
+        assert sp_pages == 1, f"Expected 1 page for {sub_pdf_name}, got {sp_pages}"
+
+    for sub_log_name in [
+        "cover_letter_ieee_tcst.log",
+        "cover_letter_automatica.log",
+        "cover_letter_ieee_tcyb.log",
+        "highlights_automatica.log",
+        "declaration_of_interest.log",
+    ]:
+        sl_p = sub_dir / sub_log_name
+        if sl_p.is_file():
+            _check_log_clean(sl_p, is_main=False)
 
     req_res = [
         "environment.json",
@@ -74,46 +153,74 @@ def main() -> None:
     for fn in ["p3_tab1_genetic_pert.tex", "p3_tab2_sciplex_chemical.tex", "p3_tab3_mpc_gramian.tex", "p3_tab4_mpc_realtime_stress.tex"]:
         assert (tab_dir / fn).is_file(), f"Missing table {fn}"
 
-    n_pages = 10
+    n_pages = len(PdfReader(str(man_pdf)).pages)
+    assert 10 <= n_pages <= 12, f"Expected 10-12 pages after TCST/Automatica upgrade, got {n_pages}"
     if main_log.is_file():
-        log_txt = main_log.read_text(errors="ignore")
-        m_pg = re.search(r"Output written on main\.(?:xdv|pdf) \((\d+) pages", log_txt)
-        assert m_pg is not None, "Could not find Output written page count in main.log"
-        n_pages = int(m_pg.group(1))
-        assert 10 <= n_pages <= 12, f"Expected 10-12 pages after TCST/Automatica upgrade, got {n_pages}"
-        for pat in [
-            "LaTeX Error",
-            "Emergency stop",
-            "Undefined control sequence",
-            "Warning--",
-            "There were undefined citations",
-            "There were undefined references",
-            "Overfull \\hbox",
-            "Overfull \\vbox",
-            "Underfull \\hbox",
-            "Underfull \\vbox",
-            "LaTeX Font Warning",
-            "Package hyperref Warning",
-        ]:
-            assert pat not in log_txt, f"LaTeX log error/warning: {pat}"
-    else:
-        assert root_pdf.read_bytes()[:5] == b"%PDF-" and root_pdf.stat().st_size > 200_000, "Invalid PDF without main.log"
+        log_pages = _check_log_clean(main_log, is_main=True)
+        assert log_pages == n_pages, f"main.log page count ({log_pages}) != main.pdf ({n_pages})"
 
     tex_txt = main_tex.read_text()
     bib_txt = bib_file.read_text()
     readme_txt = (ROOT / "README.md").read_text()
+    decl_txt = (sub_dir / "DECLARATIONS_AND_METADATA.md").read_text()
+    hl_tex_txt = (sub_dir / "highlights_automatica.tex").read_text()
+    tab4_txt = (tab_dir / "p3_tab4_mpc_realtime_stress.tex").read_text()
     repo_url = "https://github.com/dashitongzhi/KGC-MPC"
     assert repo_url in tex_txt and repo_url in readme_txt, "Missing public GitHub URL in main.tex or README.md"
 
+    # Highlights <= 85 characters check (both LaTeX & Markdown)
+    hl_tex_items = [re.sub(r"\s+", " ", item.replace(r"\%", "%")).strip() for item in re.findall(r"\\item\s+(.+)", hl_tex_txt)]
+    assert len(hl_tex_items) == 5, f"Expected 5 Automatica highlights in highlights_automatica.tex, got {len(hl_tex_items)}"
+    for item in hl_tex_items:
+        assert len(item) <= 85, f"Highlight exceeds 85 chars ({len(item)}): {item}"
+    hl_md_section = decl_txt.split("## 5. Elsevier")[1]
+    hl_md_items = [line.strip() for line in re.findall(r"^\d+\.\s+(.+)$", hl_md_section, re.MULTILINE)]
+    assert len(hl_md_items) == 5, f"Expected 5 Elsevier highlights in DECLARATIONS_AND_METADATA.md, got {len(hl_md_items)}"
+    for item in hl_md_items:
+        assert len(item) <= 85, f"Markdown highlight exceeds 85 chars ({len(item)}): {item}"
+    assert hl_md_items == hl_tex_items, "Highlights mismatch between highlights_automatica.tex and DECLARATIONS_AND_METADATA.md"
+
+    # Check source zip if built locally (zip is gitignored for CI)
+    zip_path = sub_dir / "IEEE_LaTeX_Source_Submission.zip"
+    if zip_path.is_file():
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            names = set(zf.namelist())
+            expected_members = {
+                "main.tex",
+                "references.bib",
+                *(f"figures/{p.name}" for p in sorted(fig_dir.glob("*.pdf"))),
+                *(f"tables/{p.name}" for p in sorted(tab_dir.glob("*.tex"))),
+            }
+            assert names == expected_members, f"Source zip members mismatch: {names ^ expected_members}"
+            assert zf.read("main.tex") == main_tex.read_bytes(), "Stale main.tex in IEEE_LaTeX_Source_Submission.zip"
+            assert zf.read("references.bib") == bib_file.read_bytes(), "Stale references.bib in IEEE_LaTeX_Source_Submission.zip"
+            for tp in sorted(tab_dir.glob("*.tex")):
+                assert zf.read(f"tables/{tp.name}") == tp.read_bytes(), f"Stale {tp.name} in IEEE_LaTeX_Source_Submission.zip"
+
+    # Abstract word limit & P0/humanizer checks
     m_abs = re.search(r"\\begin\{abstract\}(.*?)\\end\{abstract\}", tex_txt, re.S)
     assert m_abs is not None, "Missing LaTeX abstract"
-    abs_clean = re.sub(r"\\allowbreak\b|\\textbf\{([^}]*)\}|\\texttt\{([^}]*)\}|\\mathrm\{([^}]*)\}", r"\1\2\3", m_abs.group(1))
+    abs_raw = m_abs.group(1)
+    assert "0.168" in abs_raw and "0.150" in abs_raw, "Abstract must include both shared-A100 (0.168) and exclusive-L4 (0.150)"
+    abs_clean = re.sub(r"\\allowbreak\b|\\textbf\{([^}]*)\}|\\texttt\{([^}]*)\}|\\mathrm\{([^}]*)\}", r"\1\2\3", abs_raw)
     abs_clean = re.sub(r"\\[a-zA-Z]+\s*", " ", abs_clean)
     abs_words = [w for w in re.split(r"\s+", abs_clean.strip()) if re.search(r"[A-Za-z0-9]", w)]
     assert len(abs_words) <= 250, f"ScholarOne abstract exceeds 250 words: {len(abs_words)}"
 
-    forbidden = [
-        "/Users/" + "kral",
+    assert "---" not in tex_txt and "\u2014" not in tex_txt, "Em-dash found in manuscript/main.tex"
+    for cq in ("\u2018", "\u2019", "\u201c", "\u201d"):
+        assert cq not in tex_txt, f"Curly quote {cq!r} found in manuscript/main.tex"
+
+    for tok in ["u_j^{\\mathrm{dir}}", "A^\\top P_0 A - P_0 = -Q", "\\bar{w}_{\\mathrm{bio}}", "0.671", "0.150", "0.593", "0.168"]:
+        assert tok in tex_txt, f"Missing required P0 theory/numeric token {tok!r} in main.tex"
+
+    # P0-3 Table IV parity (must come from batch_size B=64 row, not stale horizon sweep row)
+    assert "0.671" in tab4_txt and "0.699" in tab4_txt, "Table IV must report batch-sweep B=64 0.671 / 0.699"
+    assert "0.759" not in tab4_txt and "0.824" not in tab4_txt, "Stale horizon-sweep B=64 values (0.759/0.824) still in Table IV"
+
+    forbidden_local = [
+        "/" + "Users/",
+        "Documents" + "/Research",
         "Hu" + "go",
         "civil" + "ization",
     ]
@@ -121,16 +228,35 @@ def main() -> None:
         main_tex,
         bib_file,
         ROOT / "README.md",
+        ROOT / "STUDY_GUIDE_CN.md",
         ROOT / "SUBMISSION_GUIDE.md",
-        ROOT / "submission" / "COVER_LETTER_IEEE.md",
-        ROOT / "submission" / "DECLARATIONS_AND_METADATA.md",
+        ROOT / "CITATION.cff",
+        *sorted(sub_dir.glob("*.md")),
+        *sorted(sub_dir.glob("*.tex")),
+        *sorted(sub_dir.glob("*.json")),
         ROOT / "colab_kgc_mpc_benchmark.ipynb",
         *sorted((ROOT / "src").glob("*.py")),
         *sorted((ROOT / "tests").glob("*.py")),
     ]:
         txt_p = check_p.read_text(errors="ignore")
-        for bad in forbidden:
+        for bad in forbidden_local:
             assert bad not in txt_p, f"Personal/local leak ({bad}) in {check_p.relative_to(ROOT)}"
+
+    cross_paper_tokens = ("MAVS", "MIVS-CL", "CL-VSSC", "SPIC-MAS", "GRAM-UIO", "投稿顺序")
+    for check_p in [
+        main_tex,
+        bib_file,
+        ROOT / "README.md",
+        ROOT / "STUDY_GUIDE_CN.md",
+        ROOT / "SUBMISSION_GUIDE.md",
+        ROOT / "CITATION.cff",
+        *sorted(sub_dir.glob("*.md")),
+        *sorted(sub_dir.glob("*.tex")),
+    ]:
+        txt_p = check_p.read_text(errors="ignore")
+        for bad in cross_paper_tokens:
+            assert bad not in txt_p, f"Cross-paper/ordering contamination ({bad}) in {check_p.relative_to(ROOT)}"
+
     cites = set()
     for grp in re.findall(r"\\cite\{([^}]+)\}", tex_txt):
         for k in grp.split(","):
@@ -141,7 +267,6 @@ def main() -> None:
     assert not missing, f"Undefined citation keys: {missing}"
     assert not uncited, f"Uncited bibliography entries: {uncited}"
     assert len(cites) == 36, f"Expected 36 cited bibliography keys, got {len(cites)}"
-    assert "MAVS" not in tex_txt and "MIVS-CL" not in tex_txt and "CL-VSSC" not in tex_txt and "SPIC-MAS" not in tex_txt and "GRAM-UIO" not in tex_txt, "Cross-paper contamination!"
 
     # Verify Schur contractivity of all saved weight matrices
     sp = json.loads((res_dir / "koopman_spectra_norman.json").read_text())
@@ -210,8 +335,11 @@ def main() -> None:
     cpu_h32 = float(df_rt[(df_rt["sweep_type"] == "horizon") & (df_rt["horizon"] == 32) & (df_rt["solver"] == "FISTA-AL (CPU BLAS Warm)")]["mean_ms"].iloc[0])
     clar_h32 = float(df_rt[(df_rt["sweep_type"] == "horizon") & (df_rt["horizon"] == 32) & (df_rt["solver"] == "CVXPY-Clarabel (SOCP)")]["mean_ms"].iloc[0])
     scs_h32 = float(df_rt[(df_rt["sweep_type"] == "horizon") & (df_rt["horizon"] == 32) & (df_rt["solver"] == "CVXPY-SCS (Conic ADMM)")]["mean_ms"].iloc[0])
+    b64_bs = df_rt[(df_rt["sweep_type"] == "batch_size") & (df_rt["batch_size"] == 64)].iloc[0]
     b256 = float(df_rt[(df_rt["sweep_type"] == "batch_size") & (df_rt["batch_size"] == 256)]["mean_ms"].iloc[0])
     cpu_r256 = float(df_rt[(df_rt["sweep_type"] == "dimension") & (df_rt["latent_dim"] == 256) & (df_rt["solver"] == "FISTA-AL (CPU BLAS Warm)")]["mean_ms"].iloc[0])
+    assert f"{float(b64_bs['mean_ms']):.3f}" in tab4_txt and f"{float(b64_bs['p95_ms']):.3f}" in tab4_txt
+    assert f"{float(b64_bs['mean_ms']):.3f}" in tex_txt
     assert f"{cpu_h8:.2f}" in tex_txt and f"{cpu_h32:.2f}" in tex_txt and f"{clar_h32:.1f}" in tex_txt and f"{scs_h32:.2f}" in tex_txt
     assert f"{b256:.3f}" in tex_txt and f"{cpu_r256:.2f}" in tex_txt
 
@@ -242,8 +370,12 @@ def main() -> None:
 
     r2_diag = json.loads((res_dir / "r2_theory_diagnostics.json").read_text())
     rpi_d = r2_diag["rpi_conservatism_norman_seed0"]
+    lyap_d = r2_diag["zero_input_lyapunov_boundary"]
     ps_15 = r2_diag["perturb_seq_paired_15blocks"]
     fista_p = r2_diag["fista_al_precision_and_smoothness"]
+    assert float(lyap_d["max_lyapunov_residual"]) < 1e-12, f"P0 Lyapunov residual too large: {lyap_d}"
+    assert float(lyap_d["eig_min_P0"]) > 1.0 and lyap_d["p0_spd"] is True
+    assert float(lyap_d["eig_min_P0_minus_P_dare"]) >= -1e-12 and lyap_d["p0_dominates_p_dare"] is True
     assert "\\label{prop:rpi_tightness}" in tex_txt and "A^{d-1} B_S u_{t-d}" in tex_txt
     assert f"{rpi_d['exact_projected_offtarget_gain']:.3f}" in tex_txt
     assert f"{rpi_d['isotropic_submultiplicative_gain']:.3f}" in tex_txt

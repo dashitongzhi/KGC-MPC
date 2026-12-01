@@ -1,0 +1,47 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.80in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\emergencystretch=1.5em
+\pagestyle{empty}
+
+\begin{document}
+
+[TODO(PERSONAL\_INFO): Date, e.g., December 1, 2026]
+
+\vspace{4pt}
+To the Editor-in-Chief and Editorial Board\\
+\textit{IEEE Transactions on Control Systems Technology}
+
+\vspace{4pt}
+Dear Editor-in-Chief and Associate Editors,
+
+We submit our manuscript entitled \textbf{``Schur-Stable Bilinear Koopman Control, Finite-Horizon Gramian Target Ranking, and Safety-Constrained MPC for Single-Cell Perturbation Steering''} for consideration as a Regular Paper in \textit{IEEE Transactions on Control Systems Technology}.
+
+Predicting transcriptional trajectories under combinatorial genetic perturbations and high-dose chemical screens while bounding off-target excursions defines a coupled system-identification and safety-critical optimal-control problem. Existing data-driven single-cell predictors operate in open loop without discrete-time singular-value contraction bounds, finite-horizon controllability metrics, or closed-loop state constraints, whereas unconstrained dynamic mode decomposition (\texttt{EDMD}) exhibits severe non-normal Kreiss transient norm inflation even when its spectral radius is small. We introduce \textbf{KGC-MPC}, an integrated pipeline combining Stiefel polar Schur system identification, submodular Gramian actuator selection, condensed Augmented-Lagrangian FISTA optimization (\texttt{FISTA-AL}), and Robust Positive Invariant (RPI) delay-compensated Tube-MPC with certified Practical Input-to-State Stability (ISS). This synthesis of multivariable control theory, real-time conic-alternative solver engineering, and million-cell validation aligns directly with \textit{IEEE Transactions on Control Systems Technology}.
+
+\textbf{Summary of Main Contributions:}
+\begin{enumerate}\setlength{\itemsep}{2pt}
+    \item \textbf{Stiefel Polar-Factor Schur Contraction and Bilinear Small-Gain ISS (Proposition~1):} Parameterizing $A = U\,\mathrm{diag}(\gamma_{\mathrm{schur}}\tanh\sigma)\,V^\top$ guarantees $\|A\|_2 \le 0.95 < 1$, $\|A^t\|_2 \le 0.95^t$, and unit-disk Kreiss constant $\mathcal{K}(A)=1$. Combined with a zero-preserving residual observable, Hill-log dose saturation, and small-gain bilinear clamping ($\eta=0.04$), KGC-MPC eliminates \texttt{EDMD}'s $8.06\times$ 20-step norm surge ($0.400$ vs.\ $3.224$), whereas removing Stiefel bounds destabilizes $\sigma_{\max}(A)=1.0184$.
+    \item \textbf{Finite-Horizon Controllability Gramian Design (Proposition~2):} Establishes $(1 - 1/e)$ monotone submodular $\log\det W_c(S)$ cocktail selection ($-429.17 \to -379.75$) and exact forward-projection directional minimum-energy ranking $u_j^{\mathrm{dir}} = \|\Delta z\|_2^2 / (\Delta z^\top C_H b_j)$ ($0.625$ AUPRC on 23 unseen Norman perturbations).
+    \item \textbf{Condensed \texttt{FISTA-AL} Solver and Dual-GPU Real-Time Scaling (Proposition~3):} Eliminates state rollouts in condensed coordinates with Moreau-envelope smoothness, matching \texttt{Clarabel SOCP} within $0.17\%\text{--}0.30\%$ at $100.0\%$ satisfaction in $4.45\text{--}18.61\,\mathrm{ms/step}$ on CPU BLAS ($110.9\times$ faster than \texttt{Clarabel} and $16.5\times$ faster than \texttt{SCS} at $H=32$). Batched GPU screening reaches $0.671\,\mathrm{ms/traj}$ ($B=64$) and $0.168\,\mathrm{ms/traj}$ ($B=256$, $B^\star=8$) on shared-A100, and $0.592\text{--}0.593\,\mathrm{ms/traj}$ ($B=64$) and $0.150\,\mathrm{ms/traj}$ ($B=256$, $B^\star=16$) on verified-exclusive NVIDIA L4.
+    \item \textbf{Certified RPI Delay-Compensated Tube-MPC and 1,021,000-Cell Validation (Proposition~4, Algorithm~2, Theorem~1):} Bridges bilinear/Hill mismatch to $\bar{w}$, cuts isotropic RPI conservatism by $40.3\%$ ($\mu_\perp = 5.741$ vs.\ $9.609$), certifies both interior DARE and zero-input boundary Lyapunov $P_0$ Practical ISS, and holds $100.0\%$ feasibility and safety across $N=20$ targets and 12 stress regimes (240 episodes/controller; BH-FDR $q \le 1.80\times 10^{-39}$ vs.\ w/o RPI, $q_{\mathrm{sat}} = 3.41\times 10^{-25}$ vs.\ Box-LQR). Across four cohorts ($1{,}021{,}000$ cells), KGC-MPC leads $10\,\mu\mathrm{M}$ \texttt{Sci-Plex3} MSE on all three cell lines and cuts \texttt{Sci-Plex4} A549 MSE $3.18\times$ to $0.0190$.
+\end{enumerate}
+
+\textbf{Originality, Reproducibility, and Conflict of Interest:}
+This manuscript is original, has not been published previously, and is not under concurrent review elsewhere. All source code, Colab reproduction notebooks, trained weights, figure/table scripts, and verified benchmark archives are publicly available under the MIT license at \url{https://github.com/dashitongzhi/KGC-MPC}. The authors declare no competing financial or non-financial interests.
+
+\vspace{4pt}
+Sincerely,
+
+\textbf{[TODO(PERSONAL\_INFO): Author Full Name]}\\
+{[TODO(PERSONAL\_INFO): Title, Department / School, University / Institution]}\\
+{[TODO(PERSONAL\_INFO): City, Postal Code, Country]}\\
+E-mail: \texttt{[TODO(PERSONAL\_INFO): author@institution.edu]}\\
+ORCID: \texttt{[TODO(PERSONAL\_INFO): 0000-0000-0000-0000]}
+
+\end{document}

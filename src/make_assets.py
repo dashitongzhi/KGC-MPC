@@ -14,12 +14,14 @@ from matplotlib.patches import Circle, FancyArrowPatch, FancyBboxPatch
 import numpy as np
 import pandas as pd
 from scipy import stats as sp_stats
+from scipy.linalg import solve_discrete_are, solve_discrete_lyapunov
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
 WEIGHTS = ROOT / "weights"
 FIG_DIR = ROOT / "manuscript" / "figures"
 TAB_DIR = ROOT / "manuscript" / "tables"
+SUB_DIR = ROOT / "submission"
 
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
@@ -181,6 +183,17 @@ def make_r2_theory_diagnostics() -> None:
         delay_proj_3 += float(np.linalg.norm(P_off @ Md, ord=2))
         Md = Md @ A
 
+    # Zero-input boundary equilibrium Lyapunov certificate: A^T P_0 A - P_0 = -Q
+    Q_mpc = np.eye(A.shape[0], dtype=np.float64)
+    R_mpc = 0.05 * np.eye(B_top.shape[1], dtype=np.float64)
+    P0 = solve_discrete_lyapunov(A.T, Q_mpc)
+    P0 = 0.5 * (P0 + P0.T)
+    P_dare = solve_discrete_are(A, B_top, Q_mpc, R_mpc)
+    P_dare = 0.5 * (P_dare + P_dare.T)
+    lyap_res_max = float(np.max(np.abs(A.T @ P0 @ A - P0 + Q_mpc)))
+    eigs_p0 = np.linalg.eigvalsh(P0)
+    eigs_diff = np.linalg.eigvalsh(P0 - P_dare)
+
     # Condensed FISTA-AL precision & Lipschitz regime check across horizons
     ds = 0.25 * float(np.linalg.norm(dz))
     fista_precision: Dict[str, Dict[str, float]] = {}
@@ -299,6 +312,19 @@ def make_r2_theory_diagnostics() -> None:
             "delay_tau3_isotropic_gain": 3.0,
             "delay_tau3_projected_gain": delay_proj_3,
             "delay_tau3_reduction_pct": (1.0 - delay_proj_3 / 3.0) * 100.0,
+        },
+        "zero_input_lyapunov_boundary": {
+            "r_dim": int(A.shape[0]),
+            "k_actuators": 8,
+            "q_weight": 1.0,
+            "r_weight": 0.05,
+            "max_lyapunov_residual": lyap_res_max,
+            "eig_min_P0": float(eigs_p0[0]),
+            "eig_max_P0": float(eigs_p0[-1]),
+            "eig_min_P0_minus_P_dare": float(eigs_diff[0]),
+            "eig_max_P0_minus_P_dare": float(eigs_diff[-1]),
+            "p0_spd": bool(eigs_p0[0] > 0.0),
+            "p0_dominates_p_dare": bool(eigs_diff[0] >= -1e-12),
         },
         "fista_al_precision_and_smoothness": fista_precision,
         "perturb_seq_paired_15blocks": paired_stats,
@@ -1208,7 +1234,7 @@ def make_table_4_realtime_stress() -> None:
     for label, row in [
         ("FISTA A100 ($B{=}256$)", bs.loc[(256, "FISTA-AL (A100 Batch/traj)")]),
         ("FISTA Excl.-L4 ($B{=}256$)", l4_bs.loc[(256, "FISTA-AL (L4 Batch/traj)")]),
-        ("FISTA A100 ($B{=}64,H{=}8$)", hz.loc[(8, "FISTA-AL (A100 B=64/traj)")]),
+        ("FISTA A100 ($B{=}64,H{=}8$)", bs.loc[(64, "FISTA-AL (A100 Batch/traj)")]),
         ("FISTA Excl.-L4 ($B{=}64,H{=}32$)", l4_hz.loc[(32, "FISTA-AL (L4 B=64/traj)")]),
         ("Tube Excl.-L4 ($B{=}20,\\kappa{=}5$)", l4_n20.loc[("mismatch_k5", "Tube-MPC (L4 B=20 Batched/traj)")]),
         ("FISTA CPU Warm ($H{=}8$)", hz.loc[(8, "FISTA-AL (CPU BLAS Warm)")]),
@@ -1270,9 +1296,198 @@ def make_table_4_realtime_stress() -> None:
     (TAB_DIR / "p3_tab4_mpc_realtime_stress.tex").write_text("\n".join(lines) + "\n")
 
 
+def make_graphical_abstract() -> None:
+    """Create 300-DPI IEEE / Elsevier Graphical Abstract (PDF + PNG) from verified benchmark outputs."""
+    SUB_DIR.mkdir(parents=True, exist_ok=True)
+    rt = pd.read_csv(RESULTS / "mpc_realtime_scaling.csv")
+    rt_l4 = pd.read_csv(RESULTS / "mpc_realtime_l4_exclusive.csv")
+    st = pd.read_csv(RESULTS / "mpc_stress_tests.csv")
+
+    fig = plt.figure(figsize=(12.6, 4.75), dpi=300)
+    gs = fig.add_gridspec(2, 2, width_ratios=[1.16, 1.0], height_ratios=[1.0, 1.0], wspace=0.22, hspace=0.44)
+
+    # Left full-height schematic: KGC-MPC closed-loop pipeline
+    ax_diag = fig.add_subplot(gs[:, 0])
+    ax_diag.set_xlim(0.0, 1.0)
+    ax_diag.set_ylim(0.0, 1.0)
+    ax_diag.axis("off")
+    ax_diag.set_title(
+        "KGC-MPC: Schur-Stable Bilinear Koopman Control & Certified RPI Tube-MPC",
+        fontsize=9.5,
+        fontweight="bold",
+        pad=8,
+        color="#1B2631",
+    )
+
+    _banner(ax_diag, 0.02, 0.905, 0.45, 0.065, "I. Contractive Bilinear System ID", "#1B4F72")
+    _banner(ax_diag, 0.53, 0.905, 0.45, 0.065, "II. Gramian Design & Safe Tube-MPC", "#117A65")
+
+    _box(
+        ax_diag,
+        0.02,
+        0.585,
+        0.45,
+        0.285,
+        "1. Zero-Preserving Lift & Hill-Log\n"
+        "$z = W_{\\mathrm{lin}}^{\\top}\\tilde{x} + \\alpha_{\\mathrm{res}}(\\mathrm{MLP}(\\tilde{x})-\\mathrm{MLP}(\\mathbf{0}))$\n"
+        "$h(u)_j = u_j/(1+\\alpha_j u_j)$ across $1{,}021{,}000$ cells\n"
+        "#1 $10\\,\\mu\\mathrm{M}$ Sci-Plex3 MSE (all 3 lines)",
+        fc="#EBF5FB",
+        ec="#1B4F72",
+        fs=7.1,
+    )
+    _box(
+        ax_diag,
+        0.02,
+        0.220,
+        0.45,
+        0.315,
+        "2. Stiefel Polar Schur Flow ($q=12$)\n"
+        "$A = U\\,\\mathrm{diag}(\\gamma_{\\mathrm{schur}}\\tanh\\sigma)\\,V^{\\top}$, $\\Vert A\\Vert_2\\leq 0.95$\n"
+        "$\\mathcal{K}(A)=1$, small-gain $\\Phi_{\\eta}$ ($\\gamma_{\\mathrm{eff}}=0.99<1$)\n"
+        "Cuts 20-step EDMD surge $8.06\\times$ ($0.400$ vs $3.224$)\n"
+        "Cuts Sci-Plex4 A549 MSE $3.18\\times$ ($0.0190$)",
+        fc="#E8F8F5",
+        ec="#117A65",
+        fs=7.0,
+    )
+    _box(
+        ax_diag,
+        0.53,
+        0.625,
+        0.45,
+        0.245,
+        "3. Finite-Horizon Gramian $W_c(S)$\n"
+        "$(1-1/e)$ greedy $\\log\\det W_c(S)$ cocktails\n"
+        "Directional energy $E_{\\min}(j)$ (Prop. 2)\n"
+        "Highest unseen steering AUPRC ($0.625$)",
+        fc="#F4ECF7",
+        ec="#6C3483",
+        fs=7.0,
+    )
+    _box(
+        ax_diag,
+        0.53,
+        0.365,
+        0.45,
+        0.220,
+        "4. Condensed FISTA-AL Solver\n"
+        "Moreau-smooth projections + bisection\n"
+        "$110.9\\times$ faster than Clarabel ($H=32$)\n"
+        "$0.150\\,\\mathrm{ms/traj}$ Excl.-L4 ($B=256$)",
+        fc="#FEF9E7",
+        ec="#B7950B",
+        fs=7.0,
+    )
+    _box(
+        ax_diag,
+        0.53,
+        0.105,
+        0.45,
+        0.220,
+        "5. Delay-Compensated RPI Tube-MPC\n"
+        "$-40.3\\%$ projected RPI ($\\mu_{\\perp}=5.741$ vs $9.609$)\n"
+        "DARE + $P_0$ boundary Lyapunov Practical ISS\n"
+        "$100.0\\%$ feasible & safe over 240 stress runs",
+        fc="#FDEDEC",
+        ec="#922B21",
+        fs=6.9,
+    )
+
+    _arrow(ax_diag, 0.245, 0.585, 0.245, 0.535, color="#1B4F72", lw=1.3)
+    _arrow(ax_diag, 0.470, 0.430, 0.530, 0.720, color="#6C3483", lw=1.3)
+    _arrow(ax_diag, 0.470, 0.355, 0.530, 0.475, color="#B7950B", lw=1.3)
+    _arrow(ax_diag, 0.755, 0.625, 0.755, 0.585, color="#6C3483", lw=1.2)
+    _arrow(ax_diag, 0.755, 0.365, 0.755, 0.325, color="#922B21", lw=1.2)
+    ax_diag.plot([0.755, 0.755, 0.245, 0.245], [0.105, 0.042, 0.042, 0.220], color="#922B21", lw=1.25, ls="--")
+    _arrow(ax_diag, 0.245, 0.145, 0.245, 0.220, color="#922B21", lw=1.25, ls="--")
+    ax_diag.text(
+        0.500,
+        0.042,
+        "Closed-Loop Control $u_t\\in[0,u_{\\max}]^k$ & Delay Buffer",
+        ha="center",
+        va="center",
+        fontsize=6.5,
+        color="#922B21",
+        fontweight="bold",
+        bbox=dict(boxstyle="round,pad=0.14", fc="white", ec="none", alpha=0.96),
+    )
+
+    # Top-right panel: Shared-A100 & Exclusive-L4 batch crossover
+    ax_bs = fig.add_subplot(gs[0, 1])
+    hz = rt[rt["sweep_type"] == "horizon"]
+    bs = rt[rt["sweep_type"] == "batch_size"].sort_values("batch_size")
+    bs_l4 = rt_l4[rt_l4["sweep_type"] == "batch_size"].sort_values("batch_size")
+    cpu_h8 = float(hz[(hz["horizon"] == 8) & (hz["solver"] == "FISTA-AL (CPU BLAS Warm)")]["mean_ms"].iloc[0])
+    clar_h8 = float(hz[(hz["horizon"] == 8) & (hz["solver"] == "CVXPY-Clarabel (SOCP)")]["mean_ms"].iloc[0])
+    b64_a100 = float(bs[bs["batch_size"] == 64]["mean_ms"].iloc[0])
+    b256_a100 = float(bs[bs["batch_size"] == 256]["mean_ms"].iloc[0])
+    b64_l4 = float(bs_l4[bs_l4["batch_size"] == 64]["mean_ms"].iloc[0])
+    b256_l4 = float(bs_l4[bs_l4["batch_size"] == 256]["mean_ms"].iloc[0])
+
+    ax_bs.plot(bs["batch_size"], bs["mean_ms"], color="#2E86C1", marker="o", lw=1.8, ms=4.2, label="Shared-A100 (ms/traj)")
+    ax_bs.plot(bs_l4["batch_size"], bs_l4["mean_ms"], color="#0E6251", marker="s", ls="-.", lw=1.6, ms=3.8, label="Excl.-L4 (ms/traj)")
+    ax_bs.axhline(cpu_h8, color="#1B4F72", ls="--", lw=1.25, label=f"CPU BLAS Warm ({cpu_h8:.2f} ms)")
+    ax_bs.axhline(clar_h8, color="#7D3C98", ls=":", lw=1.25, label=f"Clarabel SOCP ({clar_h8:.1f} ms)")
+    ax_bs.set_xscale("log", base=2)
+    ax_bs.set_yscale("log")
+    ax_bs.set_ylim(0.08, 130.0)
+    ax_bs.set_xticks(bs["batch_size"].tolist())
+    ax_bs.set_xticklabels([str(int(b)) for b in bs["batch_size"].tolist()])
+    ax_bs.set_xlabel("Batch Size $B$ ($H=8, r=64$)", fontsize=7.6)
+    ax_bs.set_ylabel("Latency (ms/traj, log)", fontsize=7.6)
+    ax_bs.set_title("Sub-Millisecond GPU Batch Scaling (Dual-Host Verified)", fontsize=8.8, fontweight="bold")
+    ax_bs.legend(loc="upper right", fontsize=5.8, frameon=True, framealpha=0.94, edgecolor="#CBD5E1")
+    ax_bs.grid(True, which="both", alpha=0.22, ls="--", lw=0.5)
+    ax_bs.annotate(
+        f"$B=64$: {b64_a100:.3f} A100\n{b64_l4:.3f} L4 ms/traj",
+        xy=(64, b64_l4),
+        xytext=(1.15, 0.42),
+        fontsize=6.1,
+        color="#1B4F72",
+        fontweight="bold",
+        arrowprops=dict(arrowstyle="->", color="#1B4F72", lw=0.8),
+    )
+    ax_bs.annotate(
+        f"$B=256$: {b256_a100:.3f} A100\n{b256_l4:.3f} Excl.-L4",
+        xy=(256, b256_l4),
+        xytext=(16.0, 0.105),
+        fontsize=6.1,
+        color="#0E6251",
+        fontweight="bold",
+        arrowprops=dict(arrowstyle="->", color="#0E6251", lw=0.8),
+    )
+
+    # Bottom-right panel: N=20 actuation delay stress ablation (tau = 0..3)
+    ax_dly = fig.add_subplot(gs[1, 1])
+    dly = st[st["stress_axis"] == "delay_steps"].copy()
+    for mk, lbl, col, mrk, ls in [
+        ("KGC Tube-MPC (RPI+Delay)", "Tube-MPC Full (100% sat.)", "#1B4F72", "o", "-"),
+        ("Tube-MPC w/o Delay-Pred", "w/o Delay-Pred (+55.3%)", "#8E44AD", "D", "--"),
+        ("Tube-MPC w/o RPI", "w/o RPI Tightening", "#2E86C1", "s", "-."),
+        ("Std Receding Safe-MPC", "Std Receding MPC", "#117A65", "^", "-."),
+        ("Box-LQR Baseline", "Box-LQR (72.5% sat.)", "#D35400", "X", ":"),
+    ]:
+        sub = dly[dly["method"] == mk].sort_values("stress_value")
+        ax_dly.plot(sub["stress_value"], sub["norm_offtarget_mean"], color=col, marker=mrk, ls=ls, lw=1.6, ms=4.0, label=lbl)
+    ax_dly.axhline(1.0, color="#922B21", ls="--", lw=1.1, label="Tube Limit ($\\delta_{\\mathrm{safe}}$)")
+    ax_dly.set_xticks([0, 1, 2, 3])
+    ax_dly.set_ylim(0.24, 1.56)
+    ax_dly.set_xlabel("Actuation Delay $\\tau$ (steps, $N=20$ targets, $u_{\\max}=0.6$)", fontsize=7.6)
+    ax_dly.set_ylabel("Normalized Drift $\\Vert P_{\\perp}\\Delta z\\Vert_2/\\delta_{\\mathrm{safe}}$", fontsize=7.5)
+    ax_dly.set_title("$N=20$ Delay Stress & Component Ablation ($q=6.36\\times 10^{-6}$)", fontsize=8.8, fontweight="bold")
+    ax_dly.legend(loc="upper center", ncol=2, fontsize=5.6, frameon=True, framealpha=0.94, edgecolor="#CBD5E1", columnspacing=0.6)
+    ax_dly.grid(True, alpha=0.25, ls="--", lw=0.5)
+
+    fig.savefig(SUB_DIR / "Graphical_Abstract.pdf", bbox_inches="tight")
+    fig.savefig(SUB_DIR / "Graphical_Abstract.png", dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     FIG_DIR.mkdir(parents=True, exist_ok=True)
     TAB_DIR.mkdir(parents=True, exist_ok=True)
+    SUB_DIR.mkdir(parents=True, exist_ok=True)
     make_r2_theory_diagnostics()
     make_fig1_architecture()
     make_fig2_multicohort_generalization()
@@ -1283,4 +1498,5 @@ if __name__ == "__main__":
     make_tables_1_3()
     make_table_2()
     make_table_4_realtime_stress()
+    make_graphical_abstract()
     print("PAPER3_ALL_ASSETS_GENERATED_OK")

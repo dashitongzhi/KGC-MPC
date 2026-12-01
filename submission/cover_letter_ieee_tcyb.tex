@@ -1,0 +1,47 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[margin=0.80in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt}
+\emergencystretch=1.5em
+\pagestyle{empty}
+
+\begin{document}
+
+[TODO(PERSONAL\_INFO): Date, e.g., December 1, 2026]
+
+\vspace{4pt}
+To the Editor-in-Chief and Editorial Board\\
+\textit{IEEE Transactions on Cybernetics}
+
+\vspace{4pt}
+Dear Editor-in-Chief and Associate Editors,
+
+We submit our manuscript entitled \textbf{``Schur-Stable Bilinear Koopman Control, Finite-Horizon Gramian Target Ranking, and Safety-Constrained MPC for Single-Cell Perturbation Steering''} for consideration as a Regular Paper in \textit{IEEE Transactions on Cybernetics}.
+
+Modeling and steering large-scale biological regulatory networks under combinatorial CRISPR perturbations and multi-dose chemical treatments presents a high-dimensional cybernetic control challenge. Existing single-cell predictors frame perturbation response as open-loop static regression without singular-value contraction guarantees, actuator reachability metrics, or closed-loop state safety constraints. Guided by Koopman operator theory, submodular network controllability, and robust predictive control, we present \textbf{KGC-MPC} and validate it across $1{,}021{,}000$ real single cells (\texttt{Norman}, \texttt{Adamson}, \texttt{Sci-Plex3}, and \texttt{Sci-Plex4}) alongside $240$ closed-loop mismatch, saturation, and delay stress episodes. This integration of nonlinear system identification, fast first-order constrained optimization, and million-cell biological validation aligns closely with \textit{IEEE Transactions on Cybernetics}.
+
+\textbf{Summary of Main Contributions:}
+\begin{enumerate}\setlength{\itemsep}{2pt}
+    \item \textbf{Schur-Contractive Bilinear Koopman Identification (Proposition~1):} Enforces $\|A\|_2 \le 0.95 < 1$ and $\mathcal{K}(A)=1$ via Stiefel polar retraction with zero-preserving residual lifting, Hill-log receptor saturation, and small-gain bilinear clamping ($\eta=0.04$), eliminating \texttt{EDMD}'s $8.06\times$ Kreiss transient inflation ($0.400$ vs.\ $3.224$) and cutting \texttt{Sci-Plex4} A549 dual-drug MSE $3.18\times$ to $0.0190$.
+    \item \textbf{Million-Cell Dose Generalization and Gramian Prioritization (Proposition~2):} Leads $10\,\mu\mathrm{M}$ holdout whole-transcriptome MSE across all three \texttt{Sci-Plex3} cancer lines ($762{,}795$ cells; $0.0188$ A549, $0.0167$ MCF7, $0.0123$ K562), establishes $(1-1/e)$ submodular cocktails, and achieves $0.625$ unseen directional steering AUPRC via exact forward-projection energy $u_j^{\mathrm{dir}} = \|\Delta z\|_2^2/(\Delta z^\top C_H b_j)$.
+    \item \textbf{Real-Time Condensed \texttt{FISTA-AL} Optimization (Proposition~3):} Matches \texttt{Clarabel SOCP} within $0.17\%\text{--}0.30\%$ at $110.9\times$ CPU speedup ($H=32$) while reaching $0.671\,\mathrm{ms/traj}$ ($B=64$) and $0.168\,\mathrm{ms/traj}$ ($B=256$) on shared-A100, corroborated on verified-exclusive NVIDIA L4 ($0.592\text{--}0.593\,\mathrm{ms/traj}$ at $B=64$; $0.150\,\mathrm{ms/traj}$ at $B=256$).
+    \item \textbf{Certified Delay-Compensated RPI Tube-MPC (Proposition~4, Algorithm~2, Theorem~1):} Trims isotropic RPI conservatism by $40.3\%$, proves both interior DARE and zero-input boundary Lyapunov $P_0$ Practical ISS, and achieves $100.0\%$ feasibility and safety across 12 severe stress regimes (Wilcoxon BH-FDR $q \le 1.80\times 10^{-39}$ vs.\ w/o RPI; $q_{\mathrm{sat}} = 3.41\times 10^{-25}$ vs.\ Box-LQR).
+\end{enumerate}
+
+\textbf{Originality, Reproducibility, and Conflict of Interest:}
+This manuscript is original, unpublished, and not under concurrent review elsewhere. All code, Colab benchmarks, trained weights, and verified archives are MIT-licensed at \url{https://github.com/dashitongzhi/KGC-MPC}. The authors declare no competing financial or non-financial interests.
+
+\vspace{4pt}
+Sincerely,
+
+\textbf{[TODO(PERSONAL\_INFO): Author Full Name]}\\
+{[TODO(PERSONAL\_INFO): Title, Department / School, University / Institution]}\\
+{[TODO(PERSONAL\_INFO): City, Postal Code, Country]}\\
+E-mail: \texttt{[TODO(PERSONAL\_INFO): author@institution.edu]}\\
+ORCID: \texttt{[TODO(PERSONAL\_INFO): 0000-0000-0000-0000]}
+
+\end{document}

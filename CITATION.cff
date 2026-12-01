@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use KGC-MPC in your research, please cite the accompanying manuscript."
+title: "Schur-Stable Bilinear Koopman Control, Finite-Horizon Gramian Target Ranking, and Safety-Constrained MPC for Single-Cell Perturbation Steering"
+type: software
+# TODO(PERSONAL_INFO): Replace placeholder author fields and ORCID below before archival release.
+authors:
+  - family-names: "[Author Surname]"
+    given-names: "[Author Given Name]"
+    orcid: "https://orcid.org/0000-0000-0000-0000"
+repository-code: "https://github.com/dashitongzhi/KGC-MPC"
+url: "https://github.com/dashitongzhi/KGC-MPC"
+license: MIT
+keywords:
+  - Koopman operator
+  - bilinear control
+  - Schur stability
+  - controllability Gramian
+  - submodular optimization
+  - safety-constrained MPC
+  - Perturb-seq
+  - Sci-Plex
+date-released: "2026-12-01"
