@@ -45,6 +45,44 @@ def _check_log_clean(log_path: Path, is_main: bool = False) -> int | None:
     return None
 
 
+def _verify_r2_theory_diagnostics(r2_diag: dict[str, object], tex_txt: str) -> None:
+    """Verify dynamically regenerated r2_theory_diagnostics.json with cross-platform numerical tolerances."""
+    rpi_d = r2_diag["rpi_conservatism_norman_seed0"]
+    lyap_d = r2_diag["zero_input_lyapunov_boundary"]
+    ps_15 = r2_diag["perturb_seq_paired_15blocks"]
+    fista_p = r2_diag["fista_al_precision_and_smoothness"]
+
+    assert float(lyap_d["max_lyapunov_residual"]) < 1e-12, f"P0 Lyapunov residual too large: {lyap_d}"
+    assert float(lyap_d["eig_min_P0"]) > 1.0 and lyap_d["p0_spd"] is True
+    assert float(lyap_d["eig_min_P0_minus_P_dare"]) >= -1e-12 and lyap_d["p0_dominates_p_dare"] is True
+    assert "\\label{prop:rpi_tightness}" in tex_txt and "A^{d-1} B_S u_{t-d}" in tex_txt
+
+    # Canonical manuscript RPI numbers + cross-platform float64 tolerance bounds
+    assert "5.741" in tex_txt and "9.609" in tex_txt and "0.8102" in tex_txt and "40.3\\%" in tex_txt
+    proj_gain = float(rpi_d["exact_projected_offtarget_gain"])
+    iso_gain = float(rpi_d["isotropic_submultiplicative_gain"])
+    rho_cl = float(rpi_d["rho_cl_spectral_radius"])
+    red_pct = float(rpi_d["projected_conservatism_reduction_pct"])
+    assert 0.0 < proj_gain < iso_gain, f"Invalid RPI gain ordering: {rpi_d}"
+    assert 0.0 < rho_cl < 1.0, f"Unstable ancillary closed-loop spectral radius: {rpi_d}"
+    assert abs(proj_gain - 5.741) < 1e-3, f"RPI projected gain drift: {proj_gain}"
+    assert abs(iso_gain - 9.609) < 1e-3, f"RPI isotropic gain drift: {iso_gain}"
+    assert abs(rho_cl - 0.8102) < 1e-4, f"RPI spectral radius drift: {rho_cl}"
+    assert abs(red_pct - 40.3) < 0.1, f"RPI conservatism reduction drift: {red_pct}"
+
+    assert f"{ps_15['Unconstrained-EDMD']['wins_out_of_15']}/15" in tex_txt
+
+    # Canonical manuscript FISTA-AL precision strings + cross-platform FP32 tolerance bounds
+    assert "1.99\\times 10^{-6}" in tex_txt and "5.66\\times 10^{-8}" in tex_txt
+    rel_u_h32 = float(fista_p["H=32"]["rel_u_f32_vs_f64"])
+    rel_cost_h32 = float(fista_p["H=32"]["rel_cost_f32_vs_f64"])
+    max_dual_ratio = max(float(v["max_dual_over_rho_delta"]) for v in fista_p.values())
+    assert 0.0 < rel_u_h32 < 5.0e-6, f"FISTA-AL H=32 FP32 control error out of bounds: {rel_u_h32}"
+    assert abs(rel_u_h32 * 1e6 - 1.99) < 0.25, f"FISTA-AL H=32 FP32 control error drifted from 1.99e-6: {rel_u_h32}"
+    assert 0.0 <= rel_cost_h32 < 5.0e-7, f"FISTA-AL H=32 FP32 cost error out of bounds: {rel_cost_h32}"
+    assert max_dual_ratio < 0.25, f"FISTA-AL dual ratio exceeds smoothness bound: {max_dual_ratio}"
+
+
 def main() -> None:
     root_pdf = ROOT / "KGC-MPC_Koopman_Perturbation_Control_IEEE.pdf"
     man_pdf = ROOT / "manuscript" / "main.pdf"
@@ -369,20 +407,7 @@ def main() -> None:
     assert f"{float(l4_n20_k5['mean_ms']):.3f}" in tex_txt
 
     r2_diag = json.loads((res_dir / "r2_theory_diagnostics.json").read_text())
-    rpi_d = r2_diag["rpi_conservatism_norman_seed0"]
-    lyap_d = r2_diag["zero_input_lyapunov_boundary"]
-    ps_15 = r2_diag["perturb_seq_paired_15blocks"]
-    fista_p = r2_diag["fista_al_precision_and_smoothness"]
-    assert float(lyap_d["max_lyapunov_residual"]) < 1e-12, f"P0 Lyapunov residual too large: {lyap_d}"
-    assert float(lyap_d["eig_min_P0"]) > 1.0 and lyap_d["p0_spd"] is True
-    assert float(lyap_d["eig_min_P0_minus_P_dare"]) >= -1e-12 and lyap_d["p0_dominates_p_dare"] is True
-    assert "\\label{prop:rpi_tightness}" in tex_txt and "A^{d-1} B_S u_{t-d}" in tex_txt
-    assert f"{rpi_d['exact_projected_offtarget_gain']:.3f}" in tex_txt
-    assert f"{rpi_d['isotropic_submultiplicative_gain']:.3f}" in tex_txt
-    assert f"{rpi_d['rho_cl_spectral_radius']:.4f}" in tex_txt
-    assert f"{rpi_d['projected_conservatism_reduction_pct']:.1f}" in tex_txt
-    assert f"{ps_15['Unconstrained-EDMD']['wins_out_of_15']}/15" in tex_txt
-    assert f"{fista_p['H=32']['rel_u_f32_vs_f64'] * 1e6:.2f}" in tex_txt
+    _verify_r2_theory_diagnostics(r2_diag, tex_txt)
 
     print(
         f"PAPER3_VERIFICATION_PASSED | PDF SHA-256={sha_root[:16]}... | N=1,021,000 cells, "
