@@ -567,7 +567,7 @@ def run_sciplex4_suite(data_dir: Path, out_dir: Path) -> None:
         kgc_unclamped = fit_kgc_system(
             x_ctrl, Xc[tr_mask], U[tr_mask], all_drugs,
             dose_mode=True, latent_dim=48, bilinear_rank=10, horizon=3, gamma_schur=0.95,
-            bilin_max_gain=None, epochs=50, batch_size=256, seed=42,
+            bilin_max_gain=None, epochs=45, batch_size=512, seed=42,
         )
         edmd = UnconstrainedEDMD(latent_dim=48).fit(x_ctrl, Xc[tr_mask], U[tr_mask])
 

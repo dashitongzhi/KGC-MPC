@@ -1,0 +1,10 @@
+{
+  "paper": "Paper 3 (KGC-MPC)",
+  "benchmark": "Reviewer Revision Audit (Sparse vs Condensed Clarabel/SCS, Operator Power Norms, Non-Zero z0/Guard, 3-Seed Sci-Plex4)",
+  "torch": "2.14.1+cu130",
+  "omp_num_threads": "2",
+  "cuda": true,
+  "gpu": "NVIDIA L4",
+  "active_compute_procs": 1,
+  "elapsed_sec": 2045.75
+}

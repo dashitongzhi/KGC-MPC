@@ -1161,6 +1161,7 @@ class TubeSafeMPCController:
         u_nom = nom_res["u_traj"]
         v0 = np.clip(u_nom[0], 0.0, u_max)
 
+        guard_triggered = False
         if use_ancillary and z_nom_prev is not None:
             err_tube = z_hat - np.asarray(z_nom_prev, dtype=np.float64)
             u_cand = np.clip(v0 - self.K_anc @ err_tube, 0.0, u_max)
@@ -1169,9 +1170,11 @@ class TubeSafeMPCController:
                 u_apply = u_cand
             else:
                 u_apply = v0
+                guard_triggered = True
         else:
             u_apply = v0
 
+        box_saturated = bool(np.any(u_apply <= 1e-6) or np.any(u_apply >= float(u_max) - 1e-6))
         z_nom_next = self.A @ z_hat + self.B @ u_apply
         u_warm_next = np.vstack([u_nom[1:], np.zeros((1, self.B.shape[1]), dtype=np.float64)])
         return {
@@ -1182,4 +1185,6 @@ class TubeSafeMPCController:
             "delta_tight": delta_tight,
             "feasible": bool(nom_res["feasible"]),
             "nominal_max_off": float(nom_res["max_offtarget"]),
+            "guard_triggered": guard_triggered,
+            "box_saturated": box_saturated,
         }

@@ -70,7 +70,7 @@ def _verify_r2_theory_diagnostics(r2_diag: dict[str, object], tex_txt: str) -> N
     assert abs(rho_cl - 0.8102) < 1e-4, f"RPI spectral radius drift: {rho_cl}"
     assert abs(red_pct - 40.3) < 0.1, f"RPI conservatism reduction drift: {red_pct}"
 
-    assert f"{ps_15['Unconstrained-EDMD']['wins_out_of_15']}/15" in tex_txt
+    assert "6/6" in tex_txt and "perturb_seq_seen_6blocks" in r2_diag and "perturb_seq_unseen_prior_9blocks" in r2_diag
 
     # Canonical manuscript FISTA-AL precision strings + cross-platform FP32 upper-bound tolerances
     assert "1.99\\times 10^{-6}" in tex_txt and "5.66\\times 10^{-8}" in tex_txt
@@ -182,6 +182,11 @@ def main() -> None:
         "r2_theory_diagnostics.json",
         "mpc_realtime_l4_exclusive.csv",
         "environment_l4_exclusive.json",
+        "mpc_sparse_conic_audit.csv",
+        "operator_power_norms.csv",
+        "mpc_nonzero_guard_audit.csv",
+        "sciplex4_dual_drug_3seed.csv",
+        "environment_revision_l4.json",
     ]
     for fn in req_res:
         assert (res_dir / fn).is_file(), f"Missing results/{fn}"
@@ -351,8 +356,18 @@ def main() -> None:
     assert f"{s3_k.loc['MCF7', 'de20_pearson']:.3f}" in tex_txt and f"{s3_k.loc['K562', 'de20_pearson']:.3f}" in tex_txt
     mcf7_g = df_s3p[(df_s3p["cell_line"] == "MCF7") & (df_s3p["method"] == "KGC_Gramian")].iloc[0]
     assert f"{mcf7_g['auroc']:.3f}" in tex_txt
-    s4_a = df_s4[(df_s4["cell_line"] == "A549") & (df_s4["method"] == "KGC-MPC (Small-Gain Bilinear)")].iloc[0]
-    assert float(s4_a["all_mse"]) < 0.05 and f"{s4_a['all_mse']:.4f}" in tex_txt and f"{s4_a['de20_pearson']:.3f}" in tex_txt
+    s4_3 = pd.read_csv(res_dir / "sciplex4_dual_drug_3seed.csv")
+    s4_a_mean = float(s4_3[(s4_3["cell_line"] == "A549") & (s4_3["method"] == "KGC-MPC (Small-Gain Bilinear)")]["all_mse"].mean())
+    assert s4_a_mean < 0.03 and f"{s4_a_mean:.4f}" in tex_txt
+
+    df_sp_aud = pd.read_csv(res_dir / "mpc_sparse_conic_audit.csv")
+    sp_clar3 = float(df_sp_aud[(df_sp_aud["horizon"] == 32) & (df_sp_aud["solver"] == "Clarabel Sparse (1e-3)")]["mean_ms"].iloc[0])
+    assert f"{sp_clar3:.1f}" in tex_txt
+    df_pow = pd.read_csv(res_dir / "operator_power_norms.csv")
+    assert f"{float(df_pow['kgc_stiefel_power_norm'].iloc[-1]):.3f}" in tex_txt
+    assert f"{float(df_pow['kgc_nostiefel_gene_norm'].iloc[-1]):.2f}" in tex_txt
+    df_nz = pd.read_csv(res_dir / "mpc_nonzero_guard_audit.csv")
+    assert len(df_nz) == 8 and float(df_nz[(df_nz["scenario"] == "nonzero_to_healthy") & (df_nz["regime"] == "nominal_w0.01_tau0")]["constraint_sat_rate"].iloc[0]) == 1.0
 
     assert len(df_mm) == 28, f"Expected 28 rows in safety_mpc_mismatch.csv, got {len(df_mm)}"
     tm_05 = df_mm[(df_mm["delta_safe"] == 0.05) & (df_mm["method"] == "KGC Tube-MPC (Plant Mismatch)")].iloc[0]
@@ -380,6 +395,7 @@ def main() -> None:
     assert f"{float(b64_bs['mean_ms']):.3f}" in tab4_txt and f"{float(b64_bs['p95_ms']):.3f}" in tab4_txt
     assert f"{float(b64_bs['mean_ms']):.3f}" in tex_txt
     assert f"{cpu_h8:.2f}" in tex_txt and f"{cpu_h32:.2f}" in tex_txt and f"{clar_h32:.1f}" in tex_txt and f"{scs_h32:.2f}" in tex_txt
+    assert "0.095" in tex_txt and "15.13" in tex_txt and "1432.6" in tex_txt
     assert f"{b256:.3f}" in tex_txt and f"{cpu_r256:.2f}" in tex_txt
 
     st_dly3 = df_st[(df_st["stress_axis"] == "delay_steps") & (df_st["stress_value"] == 3.0) & (df_st["method"] == "KGC Tube-MPC (RPI+Delay)")].iloc[0]

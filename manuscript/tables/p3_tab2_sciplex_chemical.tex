@@ -1,6 +1,6 @@
 \begin{table*}[t]
 \centering
-\caption{Chemical Perturbation Scaling on Sci-Plex3 ($N=762{,}795$ Cells, $188$ Drugs, $10\,\mu\mathrm{M}$ Holdout) \& Sci-Plex4 ($N=98{,}397$ Dual-Drug HDACi).}
+\caption{Chemical Perturbation Scaling on Sci-Plex3 ($N=762{,}795$ Cells, $188$ Drugs, $10\,\mu\mathrm{M}$ Holdout, 1-Seed) \& Sci-Plex4 ($N=98{,}397$ Dual-Drug HDACi, Matched 3-Seed Mean $\pm$ SD).}
 \label{tab:sciplex_chemical}
 \scriptsize
 \setlength{\tabcolsep}{3.6pt}
@@ -10,18 +10,18 @@
 Method & All MSE$\downarrow$ & DE20 $r\uparrow$ & Dir.$\uparrow$ & All MSE$\downarrow$ & DE20 $r\uparrow$ & Dir.$\uparrow$ & All MSE$\downarrow$ & DE20 $r\uparrow$ & Dir.$\uparrow$ \\
 \midrule
 KGC-MPC (Hill-Koopman) & \textbf{0.0188} & 0.752 & 0.925 & \textbf{0.0167} & \textbf{0.595} & 0.819 & \textbf{0.0123} & \textbf{0.523} & 0.787 \\
-CPA-Dose-AE & 0.0193 & \textbf{0.756} & 0.925 & 0.0173 & 0.545 & 0.801 & 0.0133 & 0.449 & 0.741 \\
+CPA-style Dose-AE & 0.0193 & \textbf{0.756} & 0.925 & 0.0173 & 0.545 & 0.801 & 0.0133 & 0.449 & 0.741 \\
 Unconstrained EDMD & 0.0260 & 0.745 & 0.922 & 0.0206 & 0.576 & 0.806 & 0.0150 & 0.475 & 0.761 \\
 LogDose-Linear & 0.0260 & 0.739 & 0.903 & 0.0217 & 0.557 & 0.787 & 0.0214 & 0.389 & 0.697 \\
 \midrule
-\multicolumn{1}{c|}{Sci-Plex4 Dual-Drug} & \multicolumn{4}{c|}{A549 ($49{,}284$ cells, $15$ combos)} & \multicolumn{5}{c}{MCF7 ($49{,}113$ cells, $15$ combos)} \\
+\multicolumn{1}{c|}{Sci-Plex4 Dual-Drug (3-Seed)} & \multicolumn{4}{c|}{A549 ($49{,}284$ cells, $15$ combos)} & \multicolumn{5}{c}{MCF7 ($49{,}113$ cells, $15$ combos)} \\
 Method & All MSE$\downarrow$ & DE20 MSE$\downarrow$ & \multicolumn{1}{c}{DE20 $r\uparrow$} & \multicolumn{1}{c|}{Dir.$\uparrow$} & \multicolumn{2}{c}{All MSE$\downarrow$} & \multicolumn{1}{c}{DE20 MSE$\downarrow$} & DE20 $r\uparrow$ & Dir.$\uparrow$ \\
 \midrule
-KGC-MPC (Small-Gain) & \textbf{0.0190} & 0.4022 & \multicolumn{1}{c}{0.950} & \multicolumn{1}{c|}{0.977} & \multicolumn{2}{c}{0.0352} & \multicolumn{1}{c}{0.5150} & 0.846 & 0.907 \\
-KGC-Linear (No Bilin.) & 0.0235 & 0.5431 & \multicolumn{1}{c}{0.929} & \multicolumn{1}{c|}{0.970} & \multicolumn{2}{c}{0.0297} & \multicolumn{1}{c}{0.5373} & 0.929 & 0.987 \\
-KGC-Bilinear (Unclamped) & 0.0603 & 1.58 & \multicolumn{1}{c}{0.631} & \multicolumn{1}{c|}{0.790} & \multicolumn{2}{c}{0.0525} & \multicolumn{1}{c}{1.11} & 0.813 & 0.907 \\
-CPA-Dose-AE & 0.0255 & 0.2500 & \multicolumn{1}{c}{0.960} & \multicolumn{1}{c|}{0.983} & \multicolumn{2}{c}{\textbf{0.0192}} & \multicolumn{1}{c}{0.0898} & \textbf{0.983} & 1.000 \\
-Unconstrained EDMD & 0.0199 & 0.3977 & \multicolumn{1}{c}{\textbf{0.975}} & \multicolumn{1}{c|}{0.993} & \multicolumn{2}{c}{0.0230} & \multicolumn{1}{c}{0.3380} & 0.953 & 0.993 \\
+KGC-MPC (Small-Gain) & 0.0219$\pm$0.005 & 0.5060 & \multicolumn{1}{c}{0.911$\pm$0.07} & \multicolumn{1}{c|}{0.952} & \multicolumn{2}{c}{0.0292$\pm$0.004} & \multicolumn{1}{c}{0.4485} & 0.864$\pm$0.02 & 0.917 \\
+KGC-Linear (No Bilin.) & 0.0201$\pm$0.001 & 0.4095 & \multicolumn{1}{c}{0.957$\pm$0.01} & \multicolumn{1}{c|}{0.986} & \multicolumn{2}{c}{0.0326$\pm$0.004} & \multicolumn{1}{c}{0.6457} & 0.894$\pm$0.06 & 0.949 \\
+KGC-Bilinear (Unclamped) & 0.0413$\pm$0.030 & 1.02 & \multicolumn{1}{c}{0.784$\pm$0.22} & \multicolumn{1}{c|}{0.881} & \multicolumn{2}{c}{0.0464$\pm$0.013} & \multicolumn{1}{c}{0.9864} & 0.802$\pm$0.17 & 0.903 \\
+CPA-style Dose-AE & \textbf{0.0156$\pm$0.006} & 0.1641 & \multicolumn{1}{c}{\textbf{0.970$\pm$0.03}} & \multicolumn{1}{c|}{0.989} & \multicolumn{2}{c}{\textbf{0.0099$\pm$0.001}} & \multicolumn{1}{c}{0.0786} & \textbf{0.989$\pm$0.00} & 1.000 \\
+Unconstrained EDMD & 0.0207$\pm$0.002 & 0.4289 & \multicolumn{1}{c}{0.968$\pm$0.01} & \multicolumn{1}{c|}{0.992} & \multicolumn{2}{c}{0.0231$\pm$0.002} & \multicolumn{1}{c}{0.3622} & 0.936$\pm$0.04 & 0.978 \\
 \bottomrule
 \end{tabular}
 \end{table*}

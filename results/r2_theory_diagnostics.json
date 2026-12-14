@@ -133,6 +133,45 @@
       "bh_fdr_q_de20_r": 0.0042724609375
     }
   },
+  "perturb_seq_seen_6blocks": {
+    "CPA-Latent": {
+      "mean_de20_r_diff": -0.015040385248808038,
+      "wins_out_of_6": 1,
+      "wilcoxon_p_de20_r": 0.0625
+    },
+    "GEARS-CoExpr": {
+      "mean_de20_r_diff": 0.14633600888383222,
+      "wins_out_of_6": 6,
+      "wilcoxon_p_de20_r": 0.03125
+    },
+    "KGC-Linear (No Bilin)": {
+      "mean_de20_r_diff": -0.0011797289305106224,
+      "wins_out_of_6": 3,
+      "wilcoxon_p_de20_r": 1.0
+    },
+    "Linear-Additive": {
+      "mean_de20_r_diff": -0.018846104379123967,
+      "wins_out_of_6": 0,
+      "wilcoxon_p_de20_r": 0.03125
+    },
+    "Unconstrained-EDMD": {
+      "mean_de20_r_diff": 0.002681263489883142,
+      "wins_out_of_6": 3,
+      "wilcoxon_p_de20_r": 0.4375
+    }
+  },
+  "perturb_seq_unseen_prior_9blocks": {
+    "KGC-Linear (No Bilin)": {
+      "mean_de20_r_diff": 0.02913149166661866,
+      "wins_out_of_9": 6,
+      "wilcoxon_p_de20_r": 0.30078125
+    },
+    "GEARS-CoExpr": {
+      "mean_de20_r_diff": -0.1744092987834877,
+      "wins_out_of_9": 1,
+      "wilcoxon_p_de20_r": 0.01171875
+    }
+  },
   "perturb_seq_condition_weighted_147conds": {
     "CPA-Latent": {
       "total_test_conditions": 147,

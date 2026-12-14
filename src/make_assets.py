@@ -284,6 +284,31 @@ def make_r2_theory_diagnostics() -> None:
     for idx, b_name in enumerate(baselines):
         paired_stats[b_name]["bh_fdr_q_de20_r"] = float(q_vals[idx])
 
+    # Fair split-stratified Perturb-seq diagnostics (seen symmetric vs unseen prior-equipped)
+    seen_mask = df_p["split"].isin(["combo_seen2", "combo_seen1"])
+    piv_seen = df_p[seen_mask].pivot_table(index=["cohort", "split", "seed"], columns="method", values="de20_pearson")
+    seen_stats: Dict[str, Dict[str, float]] = {}
+    for b_name in baselines:
+        d_s = piv_seen["KGC-MPC (Bilinear)"] - piv_seen[b_name]
+        _, pw_s = sp_stats.wilcoxon(d_s)
+        seen_stats[b_name] = {
+            "mean_de20_r_diff": float(d_s.mean()),
+            "wins_out_of_6": int((d_s > 0).sum()),
+            "wilcoxon_p_de20_r": float(pw_s),
+        }
+
+    unseen_mask = ~seen_mask
+    piv_unseen = df_p[unseen_mask].pivot_table(index=["cohort", "split", "seed"], columns="method", values="de20_pearson")
+    unseen_prior_stats: Dict[str, Dict[str, float]] = {}
+    for b_name in ("KGC-Linear (No Bilin)", "GEARS-CoExpr"):
+        d_u = piv_unseen["KGC-MPC (Bilinear)"] - piv_unseen[b_name]
+        _, pw_u = sp_stats.wilcoxon(d_u)
+        unseen_prior_stats[b_name] = {
+            "mean_de20_r_diff": float(d_u.mean()),
+            "wins_out_of_9": int((d_u > 0).sum()),
+            "wilcoxon_p_de20_r": float(pw_u),
+        }
+
     # Condition-weighted summary across all 147 test conditions
     cond_counts = df_p.groupby(["cohort", "split"])["n_conds"].first()
     mean_by_split = df_p.groupby(["cohort", "split", "method"])[["all_mse", "de20_pearson", "de20_dir_acc"]].mean().reset_index()
@@ -328,6 +353,8 @@ def make_r2_theory_diagnostics() -> None:
         },
         "fista_al_precision_and_smoothness": fista_precision,
         "perturb_seq_paired_15blocks": paired_stats,
+        "perturb_seq_seen_6blocks": seen_stats,
+        "perturb_seq_unseen_prior_9blocks": unseen_prior_stats,
         "perturb_seq_condition_weighted_147conds": cond_weighted,
     }
     (RESULTS / "r2_theory_diagnostics.json").write_text(json.dumps(out_payload, indent=2) + "\n")
@@ -437,7 +464,8 @@ def make_fig1_architecture() -> None:
 def make_fig2_multicohort_generalization() -> None:
     df_p = pd.read_csv(RESULTS / "perturb_splits_summary.csv")
     df_s3 = pd.read_csv(RESULTS / "sciplex3_10uM_holdout.csv")
-    df_s4 = pd.read_csv(RESULTS / "sciplex4_dual_drug.csv")
+    df_s4_3 = pd.read_csv(RESULTS / "sciplex4_dual_drug_3seed.csv")
+    df_s4_m = df_s4_3.groupby(["cell_line", "method"])[["all_mse", "de20_pearson"]].mean()
 
     fig, axes = plt.subplots(1, 3, figsize=(7.16, 2.62))
 
@@ -454,8 +482,8 @@ def make_fig2_multicohort_generalization() -> None:
     m_list = [
         ("KGC-MPC (Bilinear)", "KGC-MPC", "#1B4F72"),
         ("KGC-Linear (No Bilin)", "KGC-Lin.", "#2E86C1"),
-        ("GEARS-CoExpr", "GEARS", "#117A65"),
-        ("CPA-Latent", "CPA", "#D35400"),
+        ("GEARS-CoExpr", "CoExpr-MLP", "#117A65"),
+        ("CPA-Latent", "CPA-AE", "#D35400"),
         ("Unconstrained-EDMD", "EDMD", "#7F8C8D"),
     ]
     x = np.arange(len(splits))
@@ -486,7 +514,7 @@ def make_fig2_multicohort_generalization() -> None:
     cls = ["A549", "MCF7", "K562"]
     s3_m = [
         ("KGC-MPC (Hill-Koopman)", "KGC-MPC", "#1B4F72"),
-        ("CPA-Dose-AE", "CPA-Dose", "#D35400"),
+        ("CPA-Dose-AE", "CPA-AE", "#D35400"),
         ("Unconstrained-EDMD", "EDMD", "#7F8C8D"),
         ("LogDose-Linear", "LogDose", "#8E44AD"),
     ]
@@ -523,23 +551,23 @@ def make_fig2_multicohort_generalization() -> None:
         float(s3_sub.loc[("A549", "KGC-MPC (Hill-Koopman)"), "de20_pearson"]),
         float(s3_sub.loc[("MCF7", "KGC-MPC (Hill-Koopman)"), "de20_pearson"]),
         float(s3_sub.loc[("K562", "KGC-MPC (Hill-Koopman)"), "de20_pearson"]),
-        float(df_s4[(df_s4["cell_line"] == "A549") & (df_s4["method"] == "KGC-MPC (Small-Gain Bilinear)")]["de20_pearson"].iloc[0]),
+        float(df_s4_m.loc[("A549", "KGC-MPC (Small-Gain Bilinear)"), "de20_pearson"]),
     ]
     cpa_r = [
         float(s3_sub.loc[("A549", "CPA-Dose-AE"), "de20_pearson"]),
         float(s3_sub.loc[("MCF7", "CPA-Dose-AE"), "de20_pearson"]),
         float(s3_sub.loc[("K562", "CPA-Dose-AE"), "de20_pearson"]),
-        float(df_s4[(df_s4["cell_line"] == "A549") & (df_s4["method"] == "CPA-Dose-AE")]["de20_pearson"].iloc[0]),
+        float(df_s4_m.loc[("A549", "CPA-style Dose-AE"), "de20_pearson"]),
     ]
     edmd_r = [
         float(s3_sub.loc[("A549", "Unconstrained-EDMD"), "de20_pearson"]),
         float(s3_sub.loc[("MCF7", "Unconstrained-EDMD"), "de20_pearson"]),
         float(s3_sub.loc[("K562", "Unconstrained-EDMD"), "de20_pearson"]),
-        float(df_s4[(df_s4["cell_line"] == "A549") & (df_s4["method"] == "Unconstrained-EDMD")]["de20_pearson"].iloc[0]),
+        float(df_s4_m.loc[("A549", "Unconstrained-EDMD"), "de20_pearson"]),
     ]
     wc = 0.24
     axes[2].bar(xc - wc, kgc_r, width=wc, color="#1B4F72", label="KGC-MPC (Hill/Cone)")
-    axes[2].bar(xc, cpa_r, width=wc, color="#D35400", label="CPA-Dose-AE")
+    axes[2].bar(xc, cpa_r, width=wc, color="#D35400", label="CPA-style AE")
     axes[2].bar(xc + wc, edmd_r, width=wc, color="#7F8C8D", label="Unconstrained EDMD")
     for ci in (1, 2, 3):
         axes[2].text(
@@ -552,7 +580,7 @@ def make_fig2_multicohort_generalization() -> None:
             color="#1B4F72",
             fontweight="bold",
         )
-    sp4_unc_r = float(df_s4[(df_s4["cell_line"] == "A549") & (df_s4["method"] == "KGC-Bilinear (Unclamped)")]["de20_pearson"].iloc[0])
+    sp4_unc_r = float(df_s4_m.loc[("A549", "KGC-Bilinear (Unclamped)"), "de20_pearson"])
     axes[2].scatter(
         [xc[3] - wc],
         [sp4_unc_r],
@@ -628,34 +656,39 @@ def make_fig3_spectra_rollout() -> None:
             bbox=dict(boxstyle="round,pad=0.18", fc="#F8FAFC", ec="#CBD5E1", alpha=0.95),
         )
 
-    # (b) 20-step Rollout Stability
-    steps = ro["step"].to_numpy()
-    axes[1].plot(steps, ro["edmd_norm"], color="#D35400", ls="--", marker="s", ms=3.5, lw=1.65, label="Unconstrained EDMD (Kreiss Surge)")
-    axes[1].plot(steps, ro["kgc_norm"], color="#1B4F72", ls="-", marker="o", ms=3.8, lw=1.85, label="KGC-MPC ($\\Vert A\\Vert_2 \\leq 0.95,\\, \\mathcal{K}(A)=1$)")
+    # (b) Scale-invariant operator power norm ||A^t||_2 & gene-space 20-step rollout
+    pw = pd.read_csv(RESULTS / "operator_power_norms.csv")
+    steps = pw["step"].to_numpy()
+    axes[1].plot(steps, pw["kgc_nostiefel_power_norm"], color="#C0392B", ls="--", marker="s", ms=3.4, lw=1.65, label="No-Stiefel ($\\sigma_{\\max}=1.018 > 1$)")
+    axes[1].plot(steps, pw["kgc_stiefel_power_norm"], color="#1B4F72", ls="-", marker="o", ms=3.6, lw=1.85, label="KGC-Stiefel ($\\|A\\|_2 \\leq 0.95,\\, \\mathcal{K}=1$)")
+    axes[1].plot(steps, pw["edmd_power_norm"], color="#7F8C8D", ls=":", marker="^", ms=3.2, lw=1.45, label="EDMD (unpaired collapse, $\\sigma_{\\max}=0.189$)")
+    axes[1].axhline(1.0, color="#94A3B8", ls=":", lw=0.85)
     axes[1].set_xlabel("Forecast Horizon Step $t$")
-    axes[1].set_ylabel("Latent Trajectory Norm $\\Vert z_t\\Vert_2$")
-    axes[1].set_title("(b) 20-Step Forced Rollout Stability")
+    axes[1].set_ylabel("Operator Power Norm $\\Vert A^t\\Vert_2$")
+    axes[1].set_title("(b) Scale-Invariant Power Decay & Gene-Space Rollout")
     axes[1].set_xlim(0.5, 20.5)
-    axes[1].set_ylim(0.0, 3.82)
+    axes[1].set_ylim(-0.04, 1.24)
     axes[1].grid(True, alpha=0.25, ls="--", lw=0.5)
-    axes[1].legend(loc="center right", bbox_to_anchor=(0.99, 0.50), frameon=True, framealpha=0.94, edgecolor="#CBD5E1", fontsize=6.2)
-    ratio = float(ro["edmd_norm"].iloc[-1] / ro["kgc_norm"].iloc[-1])
-    ed_cond = sp.get("nonnormal_diagnostics", {}).get("Unconstrained_EDMD", {}).get("eigvec_cond", 73.4)
+    axes[1].legend(loc="center right", bbox_to_anchor=(0.99, 0.50), frameon=True, framealpha=0.94, edgecolor="#CBD5E1", fontsize=5.6)
+    g_st = float(pw["kgc_stiefel_gene_norm"].iloc[-1])
+    g_ns = float(pw["kgc_nostiefel_gene_norm"].iloc[-1])
+    g_ed = float(pw["edmd_gene_norm"].iloc[-1])
     axes[1].annotate(
-        f"EDMD: {ro['edmd_norm'].iloc[-1]:.3f} ({ratio:.2f}$\\times$ KGC {ro['kgc_norm'].iloc[-1]:.3f})\n"
-        f"$\\rho={sp['rho_edmd']:.3f}$, non-normal $\\kappa_2(V)={ed_cond:.1f}$",
-        xy=(13, float(ro["edmd_norm"].iloc[12])),
-        xytext=(1.6, 2.55),
-        fontsize=5.85,
-        color="#D35400",
+        f"No-Stiefel $\\|A^{{20}}\\|_2={pw['kgc_nostiefel_power_norm'].iloc[-1]:.3f}$\n"
+        f"Gene-space $\\|Cz_{{20}}\\|_2={g_ns:.2f}$ ({g_ns/g_st:.2f}$\\times$ Stiefel)",
+        xy=(16, float(pw["kgc_nostiefel_power_norm"].iloc[15])),
+        xytext=(5.2, 1.07),
+        fontsize=5.4,
+        color="#C0392B",
         fontweight="bold",
-        arrowprops=dict(arrowstyle="->", color="#D35400", lw=0.9),
+        arrowprops=dict(arrowstyle="->", color="#C0392B", lw=0.8),
     )
     axes[1].annotate(
-        f"Stiefel KGC: {ro['kgc_norm'].iloc[0]:.3f} $\\rightarrow$ {ro['kgc_norm'].iloc[-1]:.3f} (bounded ISS)",
-        xy=(16, float(ro["kgc_norm"].iloc[15])),
-        xytext=(5.8, 0.78),
-        fontsize=5.8,
+        f"Stiefel $\\|A^{{20}}\\|_2={pw['kgc_stiefel_power_norm'].iloc[-1]:.3f}$\n"
+        f"Gene-space $\\|Cz_{{20}}\\|_2={g_st:.2f}$ (EDMD {g_ed:.2f})",
+        xy=(15, float(pw["kgc_stiefel_power_norm"].iloc[14])),
+        xytext=(6.2, 0.16),
+        fontsize=5.4,
         color="#1B4F72",
         fontweight="bold",
         arrowprops=dict(arrowstyle="->", color="#1B4F72", lw=0.8),
@@ -837,18 +870,20 @@ def make_fig6_mpc_realtime_stress() -> None:
 
     # (a) Real-time solver latency (ms/step, log scale) across horizon H (r=64)
     hz = rt[rt["sweep_type"] == "horizon"].copy()
+    sp_aud = pd.read_csv(RESULTS / "mpc_sparse_conic_audit.csv")
     solvers = [
         ("FISTA-AL (A100 B=64/traj)", "FISTA-AL (A100 B=64/traj)", "#2E86C1", "P", "-."),
         ("FISTA-AL (CPU BLAS Warm)", "FISTA-AL (CPU Warm)", "#1B4F72", "o", "-"),
-        ("FISTA-AL (CPU BLAS Cold)", "FISTA-AL (CPU Cold)", "#5D6D7E", "v", ":"),
-        ("CVXPY-SCS (Conic ADMM)", "CVXPY-SCS (Conic ADMM)", "#8E44AD", "D", "-."),
-        ("CVXPY-Clarabel (SOCP)", "CVXPY-Clarabel (SOCP)", "#117A65", "^", "--"),
+        ("CVXPY-SCS (Conic ADMM)", "SCS Cond. (1e-4)", "#8E44AD", "D", "-."),
+        ("CVXPY-Clarabel (SOCP)", "Clarabel Cond. (1e-8)", "#117A65", "^", "--"),
         ("Autograd-Adam (Orig. CPU)", "Autograd-Adam (CPU)", "#D35400", "s", ":"),
     ]
     for skey, slbl, col, mk, ls in solvers:
         sub = hz[hz["solver"] == skey].sort_values("horizon")
         if len(sub) > 0:
             axes[0, 0].plot(sub["horizon"], sub["mean_ms"], color=col, marker=mk, ls=ls, lw=1.5, ms=3.6, label=slbl)
+    sub_sp3 = sp_aud[sp_aud["solver"] == "Clarabel Sparse (1e-3)"].sort_values("horizon")
+    axes[0, 0].plot(sub_sp3["horizon"], sub_sp3["mean_ms"], color="#0E6251", marker="v", ls="-", lw=1.35, ms=3.4, label="Clarabel Sparse (1e-3)")
     axes[0, 0].set_yscale("log")
     axes[0, 0].set_ylim(0.28, 1.1e5)
     axes[0, 0].set_xticks([4, 8, 12, 16, 24, 32])
@@ -1012,11 +1047,11 @@ def make_tables_1_3() -> None:
     gm = df.groupby(["cohort", "split", "method"])[["all_mse", "de20_pearson", "de20_dir_acc"]].mean()
     gs = df.groupby(["cohort", "split", "method"])[["de20_pearson"]].std(ddof=0)
     m_order = [
-        ("KGC-MPC (Bilinear)", "KGC-MPC (Bilinear)"),
-        ("KGC-Linear (No Bilin)", "KGC-Linear (No Bilin.)"),
+        ("KGC-MPC (Bilinear)", "KGC-MPC (Bilinear)$^\\dagger$"),
+        ("KGC-Linear (No Bilin)", "KGC-Linear (No Bilin.)$^\\dagger$"),
         ("Unconstrained-EDMD", "Unconstrained EDMD"),
-        ("GEARS-CoExpr", "GEARS-CoExpr"),
-        ("CPA-Latent", "CPA-Latent"),
+        ("GEARS-CoExpr", "CoExpr-MLP (GEARS-style)$^\\dagger$"),
+        ("CPA-Latent", "CPA-style AE"),
         ("Linear-Additive", "Linear-Additive"),
     ]
     cols = [
@@ -1030,7 +1065,7 @@ def make_tables_1_3() -> None:
     lines = [
         "\\begin{table*}[t]",
         "\\centering",
-        "\\caption{Multi-Split Perturbation Response Prediction Across 3 Seeds (DE20 Pearson $r$ Mean $\\pm$ SD $\\uparrow$ / Sign Acc.$\\uparrow$). Best DE20 $r$ in Bold.}",
+        "\\caption{Multi-Split Perturbation Response Prediction Across 3 Seeds (DE20 Pearson $r$ Mean $\\pm$ SD $\\uparrow$ / Sign Acc.$\\uparrow$). $^\\dagger$Uses $\\Phi_{\\mathrm{pert}}$ co-expression prior (enabling unseen splits). Best DE20 $r$ in Bold.}",
         "\\label{tab:genetic_pert}",
         "\\scriptsize",
         "\\setlength{\\tabcolsep}{2.8pt}",
@@ -1128,12 +1163,14 @@ def _fmt_sci(v: float) -> str:
 
 def make_table_2() -> None:
     df_s3 = pd.read_csv(RESULTS / "sciplex3_10uM_holdout.csv").set_index(["cell_line", "method"])
-    df_s4 = pd.read_csv(RESULTS / "sciplex4_dual_drug.csv").set_index(["cell_line", "method"])
+    df_s4_3 = pd.read_csv(RESULTS / "sciplex4_dual_drug_3seed.csv")
+    df_s4_m = df_s4_3.groupby(["cell_line", "method"])[["all_mse", "de20_mse", "de20_pearson", "de20_dir_acc"]].mean()
+    df_s4_s = df_s4_3.groupby(["cell_line", "method"])[["all_mse", "de20_pearson"]].std(ddof=1)
 
     lines = [
         "\\begin{table*}[t]",
         "\\centering",
-        "\\caption{Chemical Perturbation Scaling on Sci-Plex3 ($N=762{,}795$ Cells, $188$ Drugs, $10\\,\\mu\\mathrm{M}$ Holdout) \\& Sci-Plex4 ($N=98{,}397$ Dual-Drug HDACi).}",
+        "\\caption{Chemical Perturbation Scaling on Sci-Plex3 ($N=762{,}795$ Cells, $188$ Drugs, $10\\,\\mu\\mathrm{M}$ Holdout, 1-Seed) \\& Sci-Plex4 ($N=98{,}397$ Dual-Drug HDACi, Matched 3-Seed Mean $\\pm$ SD).}",
         "\\label{tab:sciplex_chemical}",
         "\\scriptsize",
         "\\setlength{\\tabcolsep}{3.6pt}",
@@ -1145,7 +1182,7 @@ def make_table_2() -> None:
     ]
     for mk, ml in [
         ("KGC-MPC (Hill-Koopman)", "KGC-MPC (Hill-Koopman)"),
-        ("CPA-Dose-AE", "CPA-Dose-AE"),
+        ("CPA-Dose-AE", "CPA-style Dose-AE"),
         ("Unconstrained-EDMD", "Unconstrained EDMD"),
         ("LogDose-Linear", "LogDose-Linear"),
     ]:
@@ -1161,7 +1198,7 @@ def make_table_2() -> None:
 
     lines += [
         "\\midrule",
-        "\\multicolumn{1}{c|}{Sci-Plex4 Dual-Drug} & \\multicolumn{4}{c|}{A549 ($49{,}284$ cells, $15$ combos)} & \\multicolumn{5}{c}{MCF7 ($49{,}113$ cells, $15$ combos)} \\\\",
+        "\\multicolumn{1}{c|}{Sci-Plex4 Dual-Drug (3-Seed)} & \\multicolumn{4}{c|}{A549 ($49{,}284$ cells, $15$ combos)} & \\multicolumn{5}{c}{MCF7 ($49{,}113$ cells, $15$ combos)} \\\\",
         "Method & All MSE$\\downarrow$ & DE20 MSE$\\downarrow$ & \\multicolumn{1}{c}{DE20 $r\\uparrow$} & \\multicolumn{1}{c|}{Dir.$\\uparrow$} & \\multicolumn{2}{c}{All MSE$\\downarrow$} & \\multicolumn{1}{c}{DE20 MSE$\\downarrow$} & DE20 $r\\uparrow$ & Dir.$\\uparrow$ \\\\",
         "\\midrule",
     ]
@@ -1169,22 +1206,28 @@ def make_table_2() -> None:
         ("KGC-MPC (Small-Gain Bilinear)", "KGC-MPC (Small-Gain)"),
         ("KGC-Linear (No Bilin)", "KGC-Linear (No Bilin.)"),
         ("KGC-Bilinear (Unclamped)", "KGC-Bilinear (Unclamped)"),
-        ("CPA-Dose-AE", "CPA-Dose-AE"),
+        ("CPA-style Dose-AE", "CPA-style Dose-AE"),
         ("Unconstrained-EDMD", "Unconstrained EDMD"),
     ]
-    best_a_mse = min(float(df_s4.loc[("A549", m), "all_mse"]) for m, _ in s4_methods)
-    best_m_mse = min(float(df_s4.loc[("MCF7", m), "all_mse"]) for m, _ in s4_methods)
-    best_a_r = max(float(df_s4.loc[("A549", m), "de20_pearson"]) for m, _ in s4_methods)
-    best_m_r = max(float(df_s4.loc[("MCF7", m), "de20_pearson"]) for m, _ in s4_methods)
+    best_a_mse = min(float(df_s4_m.loc[("A549", m), "all_mse"]) for m, _ in s4_methods)
+    best_m_mse = min(float(df_s4_m.loc[("MCF7", m), "all_mse"]) for m, _ in s4_methods)
+    best_a_r = max(float(df_s4_m.loc[("A549", m), "de20_pearson"]) for m, _ in s4_methods)
+    best_m_r = max(float(df_s4_m.loc[("MCF7", m), "de20_pearson"]) for m, _ in s4_methods)
     for mk, ml in s4_methods:
-        a = df_s4.loc[("A549", mk)]
-        m = df_s4.loc[("MCF7", mk)]
-        a_mse = f"\\textbf{{{a['all_mse']:.4f}}}" if abs(float(a["all_mse"]) - best_a_mse) < 1e-6 else _fmt_sci(float(a["all_mse"]))
-        m_mse = f"\\textbf{{{m['all_mse']:.4f}}}" if abs(float(m["all_mse"]) - best_m_mse) < 1e-6 else _fmt_sci(float(m["all_mse"]))
+        a = df_s4_m.loc[("A549", mk)]
+        m = df_s4_m.loc[("MCF7", mk)]
+        as_ = df_s4_s.loc[("A549", mk)]
+        ms_ = df_s4_s.loc[("MCF7", mk)]
+        a_mse_raw = f"{a['all_mse']:.4f}$\\pm${as_['all_mse']:.3f}"
+        m_mse_raw = f"{m['all_mse']:.4f}$\\pm${ms_['all_mse']:.3f}"
+        a_mse = f"\\textbf{{{a_mse_raw}}}" if abs(float(a["all_mse"]) - best_a_mse) < 1e-6 else a_mse_raw
+        m_mse = f"\\textbf{{{m_mse_raw}}}" if abs(float(m["all_mse"]) - best_m_mse) < 1e-6 else m_mse_raw
         a_de = _fmt_sci(float(a["de20_mse"]))
         m_de = _fmt_sci(float(m["de20_mse"]))
-        ar = f"\\textbf{{{a['de20_pearson']:.3f}}}" if abs(float(a["de20_pearson"]) - best_a_r) < 5e-4 else f"{a['de20_pearson']:.3f}"
-        mr = f"\\textbf{{{m['de20_pearson']:.3f}}}" if abs(float(m["de20_pearson"]) - best_m_r) < 5e-4 else f"{m['de20_pearson']:.3f}"
+        ar_raw = f"{a['de20_pearson']:.3f}$\\pm${as_['de20_pearson']:.2f}"
+        mr_raw = f"{m['de20_pearson']:.3f}$\\pm${ms_['de20_pearson']:.2f}"
+        ar = f"\\textbf{{{ar_raw}}}" if abs(float(a["de20_pearson"]) - best_a_r) < 5e-4 else ar_raw
+        mr = f"\\textbf{{{mr_raw}}}" if abs(float(m["de20_pearson"]) - best_m_r) < 5e-4 else mr_raw
         lines.append(
             f"{ml} & {a_mse} & {a_de} & \\multicolumn{{1}}{{c}}{{{ar}}} & \\multicolumn{{1}}{{c|}}{{{a['de20_dir_acc']:.3f}}} & "
             f"\\multicolumn{{2}}{{c}}{{{m_mse}}} & \\multicolumn{{1}}{{c}}{{{m_de}}} & {mr} & {m['de20_dir_acc']:.3f} \\\\"
@@ -1200,6 +1243,7 @@ def make_table_2() -> None:
 def make_table_4_realtime_stress() -> None:
     rt = pd.read_csv(RESULTS / "mpc_realtime_scaling.csv")
     rt_l4 = pd.read_csv(RESULTS / "mpc_realtime_l4_exclusive.csv")
+    sp_aud = pd.read_csv(RESULTS / "mpc_sparse_conic_audit.csv").set_index(["horizon", "solver"])
     st = pd.read_csv(RESULTS / "mpc_stress_tests.csv")
     stats = pd.read_csv(RESULTS / "mpc_statistical_tests.csv").set_index(["regime", "comparator"])
 
@@ -1242,8 +1286,9 @@ def make_table_4_realtime_stress() -> None:
         ("SCS ADMM ($H{=}8$)", hz.loc[(8, "CVXPY-SCS (Conic ADMM)")]),
         ("Clarabel SOCP ($H{=}8$)", hz.loc[(8, "CVXPY-Clarabel (SOCP)")]),
         ("FISTA CPU ($H{=}32,r{=}64$)", hz.loc[(32, "FISTA-AL (CPU BLAS Warm)")]),
-        ("SCS ADMM ($H{=}32$)", hz.loc[(32, "CVXPY-SCS (Conic ADMM)")]),
-        ("Clarabel SOCP ($H{=}32$)", hz.loc[(32, "CVXPY-Clarabel (SOCP)")]),
+        ("SCS Sparse (1e-3, $H{=}32$)", sp_aud.loc[(32, "SCS Sparse (1e-3)")]),
+        ("Clarabel Sparse (1e-3, $H{=}32$)", sp_aud.loc[(32, "Clarabel Sparse (1e-3)")]),
+        ("Clarabel Cond. (1e-8, $H{=}32$)", hz.loc[(32, "CVXPY-Clarabel (SOCP)")]),
         ("FISTA CPU ($H{=}8,r{=}256$)", dm.loc[(256, "FISTA-AL (CPU BLAS Warm)")]),
         ("Adam CPU ($H{=}8,r{=}64$)", hz.loc[(8, "Autograd-Adam (Orig. CPU)")]),
     ]:
