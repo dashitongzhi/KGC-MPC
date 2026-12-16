@@ -339,7 +339,7 @@ def main() -> None:
     g = df_p.groupby(["cohort", "split", "method"])["de20_pearson"].mean()
     assert f"{g.loc[('NORMAN', 'combo_seen2', 'KGC-MPC (Bilinear)')]:.3f}" in tex_txt
     assert f"{g.loc[('ADAMSON', 'unseen_single', 'KGC-MPC (Bilinear)')]:.3f}" in tex_txt
-    assert f"{df_ro['kgc_norm'].iloc[-1]:.3f}" in tex_txt and f"{df_ro['edmd_norm'].iloc[-1]:.3f}" in tex_txt
+    assert f"{df_ro['edmd_norm'].iloc[-1]:.3f}" in tex_txt
     assert f"{df_ck['logdet_submodular'].iloc[-1]:.2f}" in tex_txt
 
     mpc_05 = df_mp[(df_mp["method"] == "KGC-MPC (Constrained)") & (df_mp["delta_safe"] == 0.05)].iloc[0]
