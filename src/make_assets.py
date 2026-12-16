@@ -463,7 +463,8 @@ def make_fig1_architecture() -> None:
 
 def make_fig2_multicohort_generalization() -> None:
     df_p = pd.read_csv(RESULTS / "perturb_splits_summary.csv")
-    df_s3 = pd.read_csv(RESULTS / "sciplex3_10uM_holdout.csv")
+    df_s3_3 = pd.read_csv(RESULTS / "sciplex3_10uM_holdout_3seed.csv")
+    df_s3 = df_s3_3.groupby(["cell_line", "method"])[["all_mse", "de20_pearson", "de20_dir_acc"]].mean().reset_index()
     df_s4_3 = pd.read_csv(RESULTS / "sciplex4_dual_drug_3seed.csv")
     df_s4_m = df_s4_3.groupby(["cell_line", "method"])[["all_mse", "de20_pearson"]].mean()
 
@@ -1162,7 +1163,9 @@ def _fmt_sci(v: float) -> str:
 
 
 def make_table_2() -> None:
-    df_s3 = pd.read_csv(RESULTS / "sciplex3_10uM_holdout.csv").set_index(["cell_line", "method"])
+    df_s3_3 = pd.read_csv(RESULTS / "sciplex3_10uM_holdout_3seed.csv")
+    df_s3 = df_s3_3.groupby(["cell_line", "method"])[["all_mse", "de20_pearson", "de20_dir_acc"]].mean()
+    df_s3_s = df_s3_3.groupby(["cell_line", "method"])[["all_mse", "de20_pearson"]].std(ddof=1)
     df_s4_3 = pd.read_csv(RESULTS / "sciplex4_dual_drug_3seed.csv")
     df_s4_m = df_s4_3.groupby(["cell_line", "method"])[["all_mse", "de20_mse", "de20_pearson", "de20_dir_acc"]].mean()
     df_s4_s = df_s4_3.groupby(["cell_line", "method"])[["all_mse", "de20_pearson"]].std(ddof=1)
@@ -1170,13 +1173,13 @@ def make_table_2() -> None:
     lines = [
         "\\begin{table*}[t]",
         "\\centering",
-        "\\caption{Chemical Perturbation Scaling on Sci-Plex3 ($N=762{,}795$ Cells, $188$ Drugs, $10\\,\\mu\\mathrm{M}$ Holdout) \\& Sci-Plex4 ($N=98{,}397$ Dual-Drug HDACi, 3-Seed Mean $\\pm$ SD).}",
+        "\\caption{Chemical Perturbation Scaling Across 3 Seeds (Mean $\\pm$ SD): Sci-Plex3 ($N=762{,}795$ Cells, $188$ Drugs, $10\\,\\mu\\mathrm{M}$ Holdout) \\& Sci-Plex4 ($N=98{,}397$ Dual-Drug HDACi).}",
         "\\label{tab:sciplex_chemical}",
         "\\scriptsize",
-        "\\setlength{\\tabcolsep}{3.6pt}",
+        "\\setlength{\\tabcolsep}{3.0pt}",
         "\\begin{tabular}{l|ccc|ccc|ccc}",
         "\\toprule",
-        "\\multicolumn{1}{c|}{Sci-Plex3 ($10\\,\\mu\\mathrm{M}$ Holdout)} & \\multicolumn{3}{c|}{A549 ($244{,}281$ cells)} & \\multicolumn{3}{c|}{MCF7 ($344{,}862$ cells)} & \\multicolumn{3}{c}{K562 ($173{,}652$ cells)} \\\\",
+        "\\multicolumn{1}{c|}{Sci-Plex3 ($10\\,\\mu\\mathrm{M}$ Holdout, 3-Seed)} & \\multicolumn{3}{c|}{A549 ($244{,}281$ cells)} & \\multicolumn{3}{c|}{MCF7 ($344{,}862$ cells)} & \\multicolumn{3}{c}{K562 ($173{,}652$ cells)} \\\\",
         "Method & All MSE$\\downarrow$ & DE20 $r\\uparrow$ & Dir.$\\uparrow$ & All MSE$\\downarrow$ & DE20 $r\\uparrow$ & Dir.$\\uparrow$ & All MSE$\\downarrow$ & DE20 $r\\uparrow$ & Dir.$\\uparrow$ \\\\",
         "\\midrule",
     ]
@@ -1189,10 +1192,12 @@ def make_table_2() -> None:
         row_cells = []
         for cl in ["A549", "MCF7", "K562"]:
             r_row = df_s3.loc[(cl, mk)]
-            mse_s = f"\\textbf{{{r_row['all_mse']:.4f}}}" if mk == "KGC-MPC (Hill-Koopman)" else f"{r_row['all_mse']:.4f}"
-            is_best_r = (cl == "A549" and mk == "CPA-Dose-AE") or (cl in ("MCF7", "K562") and mk == "KGC-MPC (Hill-Koopman)")
-            r_s = f"\\textbf{{{r_row['de20_pearson']:.3f}}}" if is_best_r else f"{r_row['de20_pearson']:.3f}"
-            d_s = f"{r_row['de20_dir_acc']:.3f}"
+            s_row = df_s3_s.loc[(cl, mk)]
+            mse_raw = f"{r_row['all_mse']:.4f}" if float(s_row["all_mse"]) < 1e-6 else f"{r_row['all_mse']:.4f}$\\pm${s_row['all_mse']:.4f}"
+            r_raw = f"{r_row['de20_pearson']:.3f}" if float(s_row["de20_pearson"]) < 1e-6 else f"{r_row['de20_pearson']:.3f}$\\pm${s_row['de20_pearson']:.3f}"
+            mse_s = f"\\textbf{{{mse_raw}}}" if mk == "KGC-MPC (Hill-Koopman)" else mse_raw
+            r_s = f"\\textbf{{{r_raw}}}" if mk == "KGC-MPC (Hill-Koopman)" else r_raw
+            d_s = f"\\textbf{{{r_row['de20_dir_acc']:.3f}}}" if mk == "KGC-MPC (Hill-Koopman)" else f"{r_row['de20_dir_acc']:.3f}"
             row_cells += [mse_s, r_s, d_s]
         lines.append(f"{ml} & " + " & ".join(row_cells) + " \\\\")
 

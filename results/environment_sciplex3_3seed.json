@@ -1,0 +1,8 @@
+{
+  "paper": "Paper 3 (KGC-MPC)",
+  "benchmark": "Sci-Plex3 3-Seed 10uM Extrapolation",
+  "torch": "2.14.1+cu130",
+  "cuda": true,
+  "gpu": "Tesla T4",
+  "elapsed_sec": 2462.57
+}

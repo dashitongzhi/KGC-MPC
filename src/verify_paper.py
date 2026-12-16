@@ -187,6 +187,8 @@ def main() -> None:
         "mpc_nonzero_guard_audit.csv",
         "sciplex4_dual_drug_3seed.csv",
         "environment_revision_l4.json",
+        "sciplex3_10uM_holdout_3seed.csv",
+        "environment_sciplex3_3seed.json",
     ]
     for fn in req_res:
         assert (res_dir / fn).is_file(), f"Missing results/{fn}"
@@ -350,10 +352,11 @@ def main() -> None:
     gn_me = df_gn[(df_gn["criterion"] == "Directional_Steering") & (df_gn["method"] == "KGC_MinEnergy")].iloc[0]
     assert f"{gn_me['auprc']:.3f}" in tex_txt
 
-    s3_k = df_s3[df_s3["method"] == "KGC-MPC (Hill-Koopman)"].set_index("cell_line")
+    df_s3_3 = pd.read_csv(res_dir / "sciplex3_10uM_holdout_3seed.csv")
+    s3_k = df_s3_3[df_s3_3["method"] == "KGC-MPC (Hill-Koopman)"].groupby("cell_line")[["all_mse", "de20_pearson"]].mean()
     for cl in ["A549", "MCF7", "K562"]:
         assert f"{s3_k.loc[cl, 'all_mse']:.4f}" in tex_txt
-    assert f"{s3_k.loc['MCF7', 'de20_pearson']:.3f}" in tex_txt and f"{s3_k.loc['K562', 'de20_pearson']:.3f}" in tex_txt
+        assert f"{s3_k.loc[cl, 'de20_pearson']:.3f}" in tex_txt
     mcf7_g = df_s3p[(df_s3p["cell_line"] == "MCF7") & (df_s3p["method"] == "KGC_Gramian")].iloc[0]
     assert f"{mcf7_g['auroc']:.3f}" in tex_txt
     s4_3 = pd.read_csv(res_dir / "sciplex4_dual_drug_3seed.csv")
